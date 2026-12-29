@@ -747,7 +747,7 @@ export const SEED_PRODUCTS: Product[] = [
     category: "PVC Fittings",
     tagline: "Step down in-line",
     description: "Reducer coupler stepping drainage lines down to smaller sizes in-line.",
-    image: "/images/products-v2/pvc-coupler.png",
+    image: "/images/products-v2/pvc-socket-plug.png",
     specs: ["In-line reduction", "Solvent weld"],
     variants: [
       { id: "v1", size: "75x50mm", price: 110.0, packing: "Packing: 100 pcs" },
@@ -826,7 +826,7 @@ export const SEED_PRODUCTS: Product[] = [
     category: "PVC Fittings",
     tagline: "Bend with access",
     description: "87.5\u00b0 bend with removable door for drainage access at direction changes.",
-    image: "/images/products-v2/pvc-bend-87-5-b.png",
+    image: "/images/products-v2/pvc-bend-87-5.png",
     specs: ["Access door", "87.5\u00b0 turn"],
     variants: [
       { id: "v1", size: "75mm", price: 270.0, packing: "Packing: 40 pcs" },
@@ -842,7 +842,7 @@ export const SEED_PRODUCTS: Product[] = [
     category: "PVC Fittings",
     tagline: "Near-sweep turn",
     description: "87.5\u00b0 near-sweep bend for efficient drainage direction changes.",
-    image: "/images/products-v2/pvc-bend-87-5.png",
+    image: "/images/products-v2/pvc-bend-87-5-b.png",
     specs: ["87.5\u00b0 turn", "Self-scouring flow"],
     variants: [
       { id: "v1", size: "50mm", price: 68.0, packing: "Packing: 150 pcs" },

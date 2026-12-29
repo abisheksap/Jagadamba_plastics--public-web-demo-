@@ -45,7 +45,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     canvas.setAttribute('aria-describedby', instructions);
     element.appendChild(canvas);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+    const camera = new THREE.PerspectiveCamera(model.fov ?? 35, 1, .1, 100);
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .12;
     controls.rotateSpeed = .7; controls.zoomSpeed = .7;
@@ -108,7 +108,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         delta.setLength(THREE.MathUtils.clamp(delta.length()*factor,controls.minDistance,controls.maxDistance));
         camera.position.copy(controls.target).add(delta); controls.update(); invalidate();
       },
-      reset: () => { controls.reset(); invalidate(); },
+      reset: () => { controls.reset(); controls.target.set(0,0,0); camera.position.copy(direction).multiplyScalar(fitDistance); controls.update(); invalidate(); },
     };
     const keyboard = (event: KeyboardEvent) => {
       const keys: Record<string, () => void> = {
@@ -132,7 +132,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         root=gltf.scene;
         root.traverse(part=>{if(part instanceof THREE.Mesh) {part.castShadow=!(part.material instanceof THREE.Material && part.material.name==='Brand mark');}});
         let box=new THREE.Box3().setFromObject(root);
-        root.scale.setScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
+        root.scale.multiplyScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
         box=new THREE.Box3().setFromObject(root); root.position.sub(box.getCenter(new THREE.Vector3()));
         scene.add(root); box=new THREE.Box3().setFromObject(root); floor.position.y=box.min.y-.015;
         contact.position.y=floor.position.y+.002;
@@ -150,7 +150,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       contact.geometry.dispose();contact.material.dispose();key.shadow.map?.dispose();
       environment.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
-  }, [model.src, model.viewFrom, name, instructions, attempt]);
+  }, [model.src, model.viewFrom, model.fov, name, instructions, attempt]);
 
   return <div className="model-viewer" data-model-status={status}>
     <div className="model-canvas" ref={host} hidden={status==='error'} />

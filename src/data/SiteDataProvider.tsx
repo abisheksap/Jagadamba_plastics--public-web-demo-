@@ -54,6 +54,7 @@ function LocalModel(): ReadModel {
   }, []);
   return {
     ...data,
+    products: data.products.map(product=>({...product,image:productImageFor(product)})),
     documents: data.documents ?? [],
     content: { ...DEFAULT_CONTENT, ...(data.content ?? {}) },
     heroLayout: data.heroLayout,

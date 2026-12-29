@@ -58,7 +58,7 @@ function tank(material=green) {
 }
 function socket() {
   const group = new THREE.Group(); group.name = 'CPVC socket coupler';
-  const profile = [[.55,-1.05],[.64,-1.05],[.655,-1.035],[.66,-1.01],[.66,1.01],[.655,1.035],[.64,1.05],[.55,1.05],[.55,.12],[.51,.12],[.51,-.12],[.55,-.12],[.55,-1.05]];
+  const profile = [[.574,-1.05],[.646,-1.05],[.657,-1.035],[.66,-1.01],[.66,1.01],[.657,1.035],[.646,1.05],[.574,1.05],[.56,1.025],[.56,.07],[.53,.07],[.53,-.07],[.56,-.07],[.56,-1.025],[.574,-1.05]];
   mesh(group,'Hollow socket with internal pipe stop',lathe(profile),ivory).rotation.z = Math.PI/2;
   return group;
 }
@@ -92,24 +92,34 @@ function openTube(parent,name,outer,inner,length,material,position=[0,0,0],axis=
   if(axis==='x') part.rotation.z=-Math.PI/2;
   return part;
 }
-function brandBand(parent,radius,height,position,material=brand) {
-  const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-.45,.9);
+function brandBand(parent,radius,height,position,material=brand,angle=.9) {
+  const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-angle/2,angle);
   const uv=geometry.getAttribute('uv');
-  for(let i=0;i<uv.count;i++) {const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,1-v,1-u);}
+  for(let i=0;i<uv.count;i++) uv.setY(i,1-uv.getY(i));
   return mesh(parent,'Photograph-derived brand mark',geometry,material,position);
 }
-function pipeModel(material,bundled=true,flared=true) {
+function pipeModel(material,bundled=true,flared=false) {
   const group=new THREE.Group();
-  const offsets=bundled?[[-.29,0,0],[.29,.08,0],[0,.22,-.47],[-.54,-.1,-.36],[.54,-.08,-.36]]:[[0,0,0]];
+  // Four pipes, staggered exactly as the supplied bundle photographs.
+  const offsets=bundled?[[0,.22,-.43],[-.4,.1,-.12],[.4,.06,-.12],[0,-.13,.23]]:[[0,0,0]];
+  const radius=flared?.48:.245,inner=radius*.86,length=3.8;
+  group.userData.labelAsset=flared?'pipe-label-wide.png':'pipe-label.png';
   for(const [x,y,z] of offsets) {
-    openTube(group,'Hollow pipe',.245,.204,3.8,material,[x,y,z]);
-    if(flared) openTube(group,'Socket mouth',.27,.235,.36,material,[x,y+1.73,z]);
+    if(flared) {
+      mesh(group,'Continuous pipe and flared socket',lathe([[inner,-length/2],[radius,-length/2],[radius,1.32],[radius*1.035,1.38],[radius*1.095,1.43],[radius*1.095,1.93],[radius*1.075,1.96],[radius*.96,1.96],[radius*.96,1.45],[inner,1.37],[inner,-length/2]],80),material,[x,y,z]);
+    } else openTube(group,'Straight hollow pipe',radius,inner,length,material,[x,y,z]);
     const ink=brand.clone();
-    ink.color.set(material===pale||material===ivory?'#30444b':'#ffffff');
-    ink.emissiveIntensity=material===pale||material===ivory?0:.15;
-    const marking=brandBand(group,.247,.78,[x,y+.15,z],ink);
-    // The original printed brand is repeated along the pipe, as in the photograph.
-    const second=marking.clone(); second.position.y-=.95; group.add(second);
+    const darkInk=material===pale||material===ivory||material===orange;
+    ink.color.set(darkInk?'#263b3c':'#ffffff');ink.emissiveIntensity=0;
+    const markingHeight=flared?.92:.43;
+    for(const offset of (flared?[.58,-1.13]:[1.11,-.15,-1.4])) brandBand(group,radius+.002,markingHeight,[x,y+offset,z],ink,flared?1.48:.82);
+    if(material===blue||material===orange||material===black) {
+      const stripe=new THREE.MeshStandardMaterial({name:'Original longitudinal pipe stripe',color:material===black?'#258bc0':darkInk?'#203534':'#e7f1f1',roughness:.65});
+      for(const angle of (material===black?[.45,2.54]:[.39])) {
+        const line=mesh(group,'Longitudinal colour stripe',new THREE.CylinderGeometry(radius+.003,radius+.003,flared?3.03:length,64,1,true,angle,material===black?.045:.012),stripe,[x,y+(flared?-.345:0),z]);
+        line.renderOrder=1;
+      }
+    }
   }
   return group;
 }
@@ -145,8 +155,13 @@ function bend45(material=ivory,collared=false) {
 }
 function pvcCoupler() {
   const group=new THREE.Group();
-  mesh(group,'Stepped hollow PVC socket',lathe([[.49,-.9],[.59,-.9],[.61,-.86],[.61,-.62],[.565,-.58],[.565,.58],[.61,.62],[.61,.86],[.59,.9],[.49,.9],[.49,-.9]]),grey);
-  for(const y of [-.75,-.57,.57,.75]) mesh(group,'Moulded socket ring',new THREE.TorusGeometry(.596,.016,8,64),grey,[0,y,0]).rotation.x=Math.PI/2;
+  const material=grey.clone();material.name='Photograph grey PVC socket';material.color.set('#a3a9b8');
+  const profile=[[.5,-.81],[.59,-.81],[.625,-.78],[.625,-.61],[.616,-.59],[.616,-.55],[.595,-.52],[.55,-.47],[.55,.47],[.595,.52],[.616,.55],[.616,.59],[.625,.61],[.625,.78],[.605,.81],[.57,.81],[.57,.9],[.555,.92],[.5,.92],[.5,.54],[.475,.49],[.475,-.49],[.5,-.54],[.5,-.81]];
+  mesh(group,'Double socket with raised open lip and recessed pipe seats',lathe(profile,96),material);
+  const seal=new THREE.MeshStandardMaterial({name:'Pale internal socket sealing ring',color:'#c6ca9c',roughness:.72});
+  mesh(group,'Visible recessed sealing ring',lathe([[.46,.83],[.501,.83],[.501,.855],[.46,.855],[.46,.83]],80),seal);
+  for(const y of [-.49,.49]) mesh(group,'Fine moulded shoulder line',new THREE.TorusGeometry(.555,.006,8,80),material,[0,y,0]).rotation.x=Math.PI/2;
+  group.scale.set(1.055,1,1.055);
   return group;
 }
 function reducerBush() {
@@ -314,6 +329,75 @@ function cpvcClip() {
   }
   return group;
 }
+function concealedValve() {
+  const group=new THREE.Group();
+  const chrome=new THREE.MeshStandardMaterial({name:'Polished chrome trim',color:'#e5e7e4',metalness:1,roughness:.16});
+  const handle=new THREE.MeshStandardMaterial({name:'White valve handle',color:'#eeeae0',roughness:.32});
+  openTube(group,'Straight-through CPVC valve sockets',.255,.204,1.82,ivory,[0,-.43,0],'x');
+  mesh(group,'Moulded vertical valve chamber',lathe([[.2,-.72],[.34,-.72],[.37,-.63],[.37,-.12],[.29,-.07],[.2,-.07],[.2,-.72]]),ivory);
+  mesh(group,'Brass cartridge collar',lathe([[.14,-.04],[.25,-.04],[.25,.045],[.21,.085],[.14,.085],[.14,-.04]],64),brass);
+  mesh(group,'Chrome escutcheon dish',lathe([[.12,.1],[.2,.1],[.54,.17],[.56,.2],[.55,.235],[.2,.31],[.12,.31],[.12,.1]],96),chrome);
+  mesh(group,'Chrome handle stem',lathe([[0,.27],[.105,.27],[.135,.36],[.135,.49],[.2,.52],[0,.52]],64),chrome);
+  const grip=mesh(group,'Three-sided tapered white handle',new THREE.CylinderGeometry(.325,.195,.43,3),handle,[0,.73,0]);grip.rotation.y=Math.PI/6;
+  mesh(group,'Blue handle indicator',new THREE.CylinderGeometry(.085,.085,.012,40),blue,[0,.951,0]);
+  return group;
+}
+function tripleBrassElbow() {
+  const group=new THREE.Group();
+  openTube(group,'Horizontal connecting tube',.052,.034,1.81,ivory,[0,-.91,-.13],'x');
+  openTube(group,'Vertical connecting tube',.052,.034,1.82,ivory,[0,0,-.13]);
+  for(const [x,y,top] of [[-.9,-.91,false],[.9,-.91,false],[0,.91,true]]) {
+    const part=new THREE.Group();part.position.set(x,y,0);group.add(part);
+    const path=new THREE.CubicBezierCurve3(new THREE.Vector3(0,top?.35:-.35,-.13),new THREE.Vector3(0,top?.1:-.1,-.13),new THREE.Vector3(0,0,-.13),new THREE.Vector3(0,0,.18));
+    curvedTube(part,path,.157,.112,ivory);
+    const mouth=openTube(part,'Brass female outlet insert',.129,.101,.12,brass,[0,0,.18]);mouth.rotation.x=Math.PI/2;
+    mesh(part,'Moulded outlet surround',new THREE.TorusGeometry(.145,.025,10,64),ivory,[0,0,.22]);
+    for(let i=0;i<6;i++) mesh(part,'Internal brass thread crest',new THREE.TorusGeometry(.102,.006,6,48),brass,[0,0,.135+i*.018]);
+  }
+  const plate=new THREE.Shape();plate.moveTo(-.19,-.075);plate.lineTo(.19,-.075);plate.lineTo(.19,.075);plate.quadraticCurveTo(.19,.115,.15,.115);plate.lineTo(-.15,.115);plate.quadraticCurveTo(-.19,.115,-.19,.075);plate.closePath();
+  for(const x of [-.12,.12]) {const hole=new THREE.Path();hole.absarc(x,.045,.017,0,Math.PI*2,true);plate.holes.push(hole);}
+  mesh(group,'Twin-hole mounting plate',new THREE.ExtrudeGeometry(plate,{depth:.035,bevelEnabled:true,bevelSize:.005,bevelThickness:.005,bevelSegments:1,steps:1}),ivory,[0,-.91,-.15]);
+  return group;
+}
+function floorTrap(multiple=false) {
+  const group=new THREE.Group();
+  const segments=[{from:[0,-.48,0],to:[0,.43,0],radius:.6}];
+  const directions=multiple?[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]:[[1,0,0]];
+  for(const [x,,z] of directions) segments.push({from:[0,-.08,0],to:[x*1.19,-.08,z*1.19],radius:multiple?.265:.33});
+  mesh(group,'Hollow floor trap with connected branch bores',tubeJunction(segments),grey);
+  mesh(group,'Closed water-seal base',new THREE.CylinderGeometry(.59,.55,.08,80),grey,[0,-.475,0]);
+  openTube(group,'Raised open floor inlet rim',.63,.48,.065,grey,[0,.435,0]);
+  for(const [x,,z] of directions) {
+    const socket=openTube(group,'Open branch socket',multiple?.283:.35,multiple?.22:.27,.31,grey,[x*1.08,-.08,z*1.08]);
+    socket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,0,z));
+  }
+  if(multiple) mesh(group,'Internal water-seal partition',new THREE.BoxGeometry(1.05,.83,.047),grey,[0,.025,0]);
+  return group;
+}
+class SWRBendPath extends THREE.Curve {
+  getPoint(t,target=new THREE.Vector3()) {
+    const straight=.5,radius=.52,angle=87.5*Math.PI/180,arc=radius*angle,d=t*(straight*2+arc);
+    if(d<straight)return target.set(0,d-.88,0);
+    if(d<straight+arc){const a=(d-straight)/radius;return target.set(radius*(1-Math.cos(a)),straight-.88+radius*Math.sin(a),0);}
+    const tail=d-straight-arc;return target.set(radius*(1-Math.cos(angle))+tail*Math.sin(angle),straight-.88+radius*Math.sin(angle)+tail*Math.cos(angle),0);
+  }
+}
+function swrBend(door=false) {
+  const group=new THREE.Group(),path=new SWRBendPath();
+  curvedTube(group,path,.41,.335,grey);
+  swrSocket(group,path.getPoint(1).toArray(),path.getTangent(1).toArray(),.41);
+  if(door) {
+    const axis=new THREE.Vector3(-.55,.84,0).normalize();
+    const neck=openTube(group,'Inspection neck',.27,.22,.43,grey,[-.065,.2,0]);neck.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+    inspectionCap(group,[-.18,.38,0],axis.toArray(),.29);
+  }
+  return group;
+}
+function pvcReducer() {
+  const group=new THREE.Group();
+  mesh(group,'Open concentric reducer with tapered shoulder',lathe([[.56,-.7],[.64,-.7],[.64,.05],[.43,.29],[.43,.82],[.36,.82],[.36,.27],[.56,.015],[.56,-.7]],96),grey);
+  return group;
+}
 function fitting(material=grey,{cross=false,door=false,plain=false}={}) {
   const group=new THREE.Group();
   mesh(group,'Continuous hollow moulded junction',junctionGeometry(cross),material);
@@ -394,14 +478,14 @@ function embedLabel(buffer, png) {
 const definitions=[
   ['water-tank','Jagadamba Water Tank','Water Tank','green-tank',()=>tank(),'products-v2/green-tank.png',[.22,.18,1.8]],
   ['cpvc-elbow-90','CPVC Elbow 90','CPVC Fittings','cpvc-elbow-90',elbow,'products-v2/cpvc-elbow-90.png',[.9,.35,2]],
-  ['cpvc-coupler','CPVC Coupler','CPVC Fittings','cpvc-coupler',socket,'products-v2/cpvc-socket-coupler.png',[1.05,.12,2.6]],
+  ['cpvc-coupler','CPVC Coupler','CPVC Fittings','cpvc-coupler',socket,'products-v2/cpvc-socket-coupler.png',[1.5,.035,2.8]],
   ['black-tank','Jagadamba Black Tank','Water Tank','black-tank',()=>tank(black),'products-v2/black-tank.png',[.22,.18,1.8]],
-  ['borewell-casing-pipe','Borewell Casing Pipe','PVC Pipe','borewell-pipe',()=>pipeModel(blue,false),'products-v2/borewell-casing-pipe.png',[.3,.14,2]],
-  ['ug-drainage-pipe','UG Drainage Pipe','PVC Pipe','drainage-pipe',()=>pipeModel(orange,false),'products-v2/ug-drainage-pipe.png',[.3,.14,2]],
-  ['pvc-pipe','NS UPVC Pipe','PVC Pipe','pvc-pipe-bundle',()=>pipeModel(pale),'products-v2/pvc-pipe-bundle.png',[.3,.14,2]],
-  ['pvc-pipe-commercial','PVC Pipe (Commercial)','PVC Pipe','pvc-pipe-bundle',()=>pipeModel(pale),'products-v2/pvc-pipe-bundle.png',[.3,.14,2]],
-  ['hdpe-pipe','HDPE PE100 Pipe','HDPE Pipe','hdpe-pipe-bundle',()=>pipeModel(black,true,false),'products/hdpe-pipe-bundle.png',[.3,.14,2]],
-  ['cpvc-pipe-sdr11','CPVC Pipe SDR 11','CPVC Pipe','cpvc-pipe-bundle',()=>pipeModel(ivory),'products/cpvc-pipe-bundle.png',[.3,.14,2]],
+  ['borewell-casing-pipe','Borewell Casing Pipe','PVC Pipe','borewell-pipe',()=>pipeModel(blue,false,true),'products-v2/borewell-casing-pipe.png',[.05,.9,3]],
+  ['ug-drainage-pipe','UG Drainage Pipe','PVC Pipe','drainage-pipe',()=>pipeModel(orange,false,true),'products-v2/ug-drainage-pipe.png',[.05,.9,3]],
+  ['pvc-pipe','NS UPVC Pipe','PVC Pipe','pvc-pipe-bundle',()=>pipeModel(pale),'products-v2/pvc-pipe-bundle.png',[.06,1.05,3]],
+  ['pvc-pipe-commercial','PVC Pipe (Commercial)','PVC Pipe','pvc-pipe-bundle',()=>pipeModel(pale),'products-v2/pvc-pipe-bundle.png',[.06,1.05,3]],
+  ['hdpe-pipe','HDPE PE100 Pipe','HDPE Pipe','hdpe-pipe-bundle',()=>pipeModel(black,true,false),'products/hdpe-pipe-bundle.png',[.06,1.05,3]],
+  ['cpvc-pipe-sdr11','CPVC Pipe SDR 11','CPVC Pipe','cpvc-pipe-bundle',()=>pipeModel(ivory),'products/cpvc-pipe-bundle.png',[.06,1.05,3]],
   ['cpvc-elbow-45','CPVC Elbow 45°','CPVC Fittings','cpvc-elbow-45',()=>bend45(),'products-v2/cpvc-elbow-45.png',[-.35,.35,2]],
   ['cpvc-reducer-bush','CPVC Reducer Bush','CPVC Fittings','cpvc-reducer-bush',reducerBush,'products-v2/cpvc-reducer-bush.png',[.5,.9,1.8]],
   ['cpvc-mta-brass','CPVC Male Threaded Adapter (Brass)','CPVC Fittings','cpvc-mta-brass',()=>adapter(),'products-v2/cpvc-mta-brass.png',[.5,.6,2]],
@@ -410,7 +494,7 @@ const definitions=[
   ['cpvc-fta-brass','CPVC FTA Brass (Female Threaded Adapter)','CPVC Fittings','cpvc-fta',()=>adapter(true,true),'products-v2/cpvc-fta.png',[-1.1,.4,2.6]],
   ['cpvc-fta-hex-brass','CPVC FTA Hex Brass','CPVC Fittings','cpvc-fta',()=>adapter(true,true),'products-v2/cpvc-fta.png',[-1.1,.4,2.6]],
   ['cpvc-male-adapter-plastic','CPVC Male Adapter (Plastic Threaded)','CPVC Fittings','cpvc-mta-plastic',()=>adapter(false),'products-v2/cpvc-male-adapter-plastic.png',[.5,.6,2]],
-  ['pvc-coupler','PVC Coupler','PVC Fittings','pvc-coupler',pvcCoupler,'products-v2/pvc-coupler.png',[.4,.4,2]],
+  ['pvc-coupler','PVC Coupler','PVC Fittings','pvc-coupler',pvcCoupler,'products-v2/pvc-coupler.png',[.15,.9,3]],
   ['pvc-end-cap','PVC End Cap','PVC Fittings','pvc-end-cap',endCap,'products-v2/pvc-end-cap.png',[.8,1.2,1.8]],
   ['pvc-bend-45','PVC Bend 45°','PVC Fittings','pvc-bend-45',()=>bend45(grey,true),'products-v2/pvc-bend-45.png',[-.35,.35,2]],
   ['cpvc-cross-tee','CPVC Cross TEE','CPVC Fittings','cpvc-cross-tee',()=>fitting(ivory,{cross:true,plain:true}),'products-v2/cpvc-cross-tee-b.png',[.8,1.3,2.8]],
@@ -431,23 +515,42 @@ const definitions=[
   ['pvc-single-y','PVC Single "Y"','PVC Fittings','pvc-single-y',()=>inspectionFitting('y'),'products-v2/pvc-single-y.png',[-.5,.6,2.8]],
   ['pvc-reducer-y','PVC Reducer "Y"','PVC Fittings','pvc-single-y',()=>inspectionFitting('y'),'products-v2/pvc-single-y.png',[-.5,.6,2.8]],
   ['pvc-single-y-door','PVC Single "Y" (With Door)','PVC Fittings','pvc-single-y-door',()=>inspectionFitting('y-door'),'products-v2/pvc-single-y-door.png',[-.4,.7,2.8]],
+  ['cpvc-concealed-valve','Concealed Valve','CPVC Fittings','cpvc-concealed-valve',concealedValve,'products-v2/cpvc-concealed-valve.png',[1.15,.9,3]],
+  ['cpvc-triple-female-elbow','CPVC Triple Brass Elbow','CPVC Fittings','cpvc-triple-brass-elbow',tripleBrassElbow,'products-v2/cpvc-triple-female-elbow.png',[.08,.15,3]],
+  ['pvc-multi-floor-trap','PVC Multi Floor Trap','PVC Fittings','pvc-multi-floor-trap',()=>floorTrap(true),'products-v2/pvc-multi-floor-trap.png',[1.6,2.6,3]],
+  ['pvc-nahani-trap','PVC Nahani Trap','PVC Fittings','pvc-nahani-trap',()=>floorTrap(false),'products-v2/pvc-nahani-trap.png',[-.4,1.25,3]],
+  ['pvc-bend-87-5','PVC Bend 87.5°','PVC Fittings','pvc-bend-87-5',()=>swrBend(false),'products-v2/pvc-bend-87-5-b.png',[1.1,.7,3]],
+  ['pvc-door-bend-87-5','PVC Door Bend 87.5°','PVC Fittings','pvc-door-bend-87-5',()=>swrBend(true),'products-v2/pvc-bend-87-5.png',[1.1,.7,3]],
+  ['pvc-reducer','PVC Reducer','PVC Fittings','pvc-reducer',pvcReducer,'products-v2/pvc-socket-plug.png',[.5,.7,3]],
 ];
 const catalogue=[],written=new Map();
+const pipeDetails={
+  'pvc-pipe-bundle':()=>pipeModel(pale,false),
+  'cpvc-pipe-bundle':()=>pipeModel(ivory,false),
+  'hdpe-pipe-bundle':()=>pipeModel(black,false),
+};
+async function writeModel(name,create,label,reference) {
+  const group=create(),labelAsset=group.userData.labelAsset??'tank-label.png';
+  group.name=label;group.userData={reference,illustrative:true,geometryVersion:3,units:'relative; not to scale'};
+  group.updateMatrixWorld(true);
+  let binary=Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true}));
+  let labelled=false;group.traverse(part=>{if(part.material?.name==='Brand mark') labelled=true;});
+  if(labelled) binary=embedLabel(binary,await readFile(new URL('./model-assets/'+labelAsset,import.meta.url)));
+  await writeFile(new URL(`${name}.glb`,output),binary);
+  if(['green-tank','cpvc-elbow-90','cpvc-coupler'].includes(name)) await writeFile(new URL(`${name}.obj`,output),new OBJExporter().parse(group));
+  const version=createHash('sha256').update(binary).digest('hex').slice(0,10);
+  console.log(`${name}: ${(binary.length/1024).toFixed(0)} KB GLB`);
+  return `/models/${name}.glb?v=${version}`;
+}
 for (const [id,label,category,name,create,photo,viewFrom] of definitions) {
   const reference='/images/'+photo;
   await readFile(new URL('../public'+reference,import.meta.url));
   if(written.has(name)) { catalogue.push({...written.get(name),id,label,category,reference,viewFrom}); continue; }
-  const group=create(); group.name=label; group.userData={reference,illustrative:true,geometryVersion:3,units:'relative; not to scale'};
-  group.updateMatrixWorld(true);
-  let binary=Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true}));
-  let labelled=false;group.traverse(part=>{if(part.material?.name==='Brand mark') labelled=true;});
-  if(labelled) binary=embedLabel(binary,await readFile(new URL('./model-assets/tank-label.png',import.meta.url)));
-  await writeFile(new URL(`${name}.glb`,output),binary);
-  if(['green-tank','cpvc-elbow-90','cpvc-coupler'].includes(name)) await writeFile(new URL(`${name}.obj`,output),new OBJExporter().parse(group));
-  const version=createHash('sha256').update(binary).digest('hex').slice(0,10);
-  const entry={id,label,category,reference,viewFrom,src:`/models/${name}.glb?v=${version}`};
+  const src=await writeModel(name,create,label,reference);
+  const detail=pipeDetails[name]?{label:'Single pipe',src:await writeModel(name.replace('-bundle','-single'),pipeDetails[name],label+' — single pipe',reference),viewFrom:[.06,1.05,3]}:undefined;
+  const fov=/coupler|pipe|bundle/.test(name)?20:undefined;
+  const entry={id,label,category,reference,viewFrom,src,...(fov?{fov}:{}),...(detail?{detail}:{})};
   written.set(name,entry);catalogue.push(entry);
-  console.log(`${name}: ${(binary.length/1024).toFixed(0)} KB GLB`);
 }
 await writeFile(new URL('../src/data/productModelCatalog.ts',import.meta.url),['// Generated by npm run models:generate from the supplied product photographs.','export const PRODUCT_MODEL_CATALOG = '+JSON.stringify(catalogue,null,2)+' as const;',''].join(String.fromCharCode(10)));
-console.log(`${catalogue.length} catalogue identities, ${written.size} distinct meshes.`);
+console.log(`${catalogue.length} catalogue identities, ${written.size} primary meshes and ${Object.keys(pipeDetails).length} single-pipe details.`);

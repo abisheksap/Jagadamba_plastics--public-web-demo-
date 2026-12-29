@@ -30,11 +30,12 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "CPVC Fittings",
     "reference": "/images/products-v2/cpvc-socket-coupler.png",
     "viewFrom": [
-      1.05,
-      0.12,
-      2.6
+      1.5,
+      0.035,
+      2.8
     ],
-    "src": "/models/cpvc-coupler.glb?v=f0921ee3ca"
+    "src": "/models/cpvc-coupler.glb?v=fe55df9938",
+    "fov": 20
   },
   {
     "id": "black-tank",
@@ -54,11 +55,12 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Pipe",
     "reference": "/images/products-v2/borewell-casing-pipe.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.05,
+      0.9,
+      3
     ],
-    "src": "/models/borewell-pipe.glb?v=4e74f8dc84"
+    "src": "/models/borewell-pipe.glb?v=a2c09cfba8",
+    "fov": 20
   },
   {
     "id": "ug-drainage-pipe",
@@ -66,11 +68,12 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Pipe",
     "reference": "/images/products-v2/ug-drainage-pipe.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.05,
+      0.9,
+      3
     ],
-    "src": "/models/drainage-pipe.glb?v=06213ba5c3"
+    "src": "/models/drainage-pipe.glb?v=a47c716b11",
+    "fov": 20
   },
   {
     "id": "pvc-pipe",
@@ -78,11 +81,21 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Pipe",
     "reference": "/images/products-v2/pvc-pipe-bundle.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.06,
+      1.05,
+      3
     ],
-    "src": "/models/pvc-pipe-bundle.glb?v=14e979ac58"
+    "src": "/models/pvc-pipe-bundle.glb?v=3ce7b6d8b4",
+    "fov": 20,
+    "detail": {
+      "label": "Single pipe",
+      "src": "/models/pvc-pipe-single.glb?v=ae16b57335",
+      "viewFrom": [
+        0.06,
+        1.05,
+        3
+      ]
+    }
   },
   {
     "id": "pvc-pipe-commercial",
@@ -90,11 +103,21 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Pipe",
     "reference": "/images/products-v2/pvc-pipe-bundle.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.06,
+      1.05,
+      3
     ],
-    "src": "/models/pvc-pipe-bundle.glb?v=14e979ac58"
+    "src": "/models/pvc-pipe-bundle.glb?v=3ce7b6d8b4",
+    "fov": 20,
+    "detail": {
+      "label": "Single pipe",
+      "src": "/models/pvc-pipe-single.glb?v=ae16b57335",
+      "viewFrom": [
+        0.06,
+        1.05,
+        3
+      ]
+    }
   },
   {
     "id": "hdpe-pipe",
@@ -102,11 +125,21 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "HDPE Pipe",
     "reference": "/images/products/hdpe-pipe-bundle.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.06,
+      1.05,
+      3
     ],
-    "src": "/models/hdpe-pipe-bundle.glb?v=e56ce5361b"
+    "src": "/models/hdpe-pipe-bundle.glb?v=945c68ed2c",
+    "fov": 20,
+    "detail": {
+      "label": "Single pipe",
+      "src": "/models/hdpe-pipe-single.glb?v=302f935d16",
+      "viewFrom": [
+        0.06,
+        1.05,
+        3
+      ]
+    }
   },
   {
     "id": "cpvc-pipe-sdr11",
@@ -114,11 +147,21 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "CPVC Pipe",
     "reference": "/images/products/cpvc-pipe-bundle.png",
     "viewFrom": [
-      0.3,
-      0.14,
-      2
+      0.06,
+      1.05,
+      3
     ],
-    "src": "/models/cpvc-pipe-bundle.glb?v=b82ffdc6a3"
+    "src": "/models/cpvc-pipe-bundle.glb?v=d6c9d1b82c",
+    "fov": 20,
+    "detail": {
+      "label": "Single pipe",
+      "src": "/models/cpvc-pipe-single.glb?v=bdf3957666",
+      "viewFrom": [
+        0.06,
+        1.05,
+        3
+      ]
+    }
   },
   {
     "id": "cpvc-elbow-45",
@@ -222,11 +265,12 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Fittings",
     "reference": "/images/products-v2/pvc-coupler.png",
     "viewFrom": [
-      0.4,
-      0.4,
-      2
+      0.15,
+      0.9,
+      3
     ],
-    "src": "/models/pvc-coupler.glb?v=0da0848e9a"
+    "src": "/models/pvc-coupler.glb?v=cb4b00a15c",
+    "fov": 20
   },
   {
     "id": "pvc-end-cap",
@@ -382,7 +426,8 @@ export const PRODUCT_MODEL_CATALOG = [
       0.7,
       2.8
     ],
-    "src": "/models/cpvc-pipe-clip.glb?v=a30ae4e6c9"
+    "src": "/models/cpvc-pipe-clip.glb?v=a30ae4e6c9",
+    "fov": 20
   },
   {
     "id": "pvc-single-tee-door",
@@ -418,7 +463,8 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2.8
     ],
-    "src": "/models/pvc-cleaning-pipe.glb?v=4134176c3b"
+    "src": "/models/pvc-cleaning-pipe.glb?v=4134176c3b",
+    "fov": 20
   },
   {
     "id": "pvc-reducer-tee",
@@ -467,5 +513,89 @@ export const PRODUCT_MODEL_CATALOG = [
       2.8
     ],
     "src": "/models/pvc-single-y-door.glb?v=b0bf75f6c4"
+  },
+  {
+    "id": "cpvc-concealed-valve",
+    "label": "Concealed Valve",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-concealed-valve.png",
+    "viewFrom": [
+      1.15,
+      0.9,
+      3
+    ],
+    "src": "/models/cpvc-concealed-valve.glb?v=94804b5ea5"
+  },
+  {
+    "id": "cpvc-triple-female-elbow",
+    "label": "CPVC Triple Brass Elbow",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-triple-female-elbow.png",
+    "viewFrom": [
+      0.08,
+      0.15,
+      3
+    ],
+    "src": "/models/cpvc-triple-brass-elbow.glb?v=ffa413a010"
+  },
+  {
+    "id": "pvc-multi-floor-trap",
+    "label": "PVC Multi Floor Trap",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-multi-floor-trap.png",
+    "viewFrom": [
+      1.6,
+      2.6,
+      3
+    ],
+    "src": "/models/pvc-multi-floor-trap.glb?v=d684db3609"
+  },
+  {
+    "id": "pvc-nahani-trap",
+    "label": "PVC Nahani Trap",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-nahani-trap.png",
+    "viewFrom": [
+      -0.4,
+      1.25,
+      3
+    ],
+    "src": "/models/pvc-nahani-trap.glb?v=b93758f011"
+  },
+  {
+    "id": "pvc-bend-87-5",
+    "label": "PVC Bend 87.5°",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-bend-87-5-b.png",
+    "viewFrom": [
+      1.1,
+      0.7,
+      3
+    ],
+    "src": "/models/pvc-bend-87-5.glb?v=5e795a2b08"
+  },
+  {
+    "id": "pvc-door-bend-87-5",
+    "label": "PVC Door Bend 87.5°",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-bend-87-5.png",
+    "viewFrom": [
+      1.1,
+      0.7,
+      3
+    ],
+    "src": "/models/pvc-door-bend-87-5.glb?v=3beeb2686b"
+  },
+  {
+    "id": "pvc-reducer",
+    "label": "PVC Reducer",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-socket-plug.png",
+    "viewFrom": [
+      0.5,
+      0.7,
+      3
+    ],
+    "src": "/models/pvc-reducer.glb?v=182e728c65"
   }
 ] as const;

@@ -21,6 +21,12 @@
 .product-studio-photo { display: block; width: 100%; height: 100%; object-fit: contain; padding: 30px; }
 .model-note { margin: 0; padding: 14px 20px; border-top: 1px solid #d8e4ed; background: #fff; color: #526b80; font: 11px/1.6 var(--font-body); }
 .model-viewer { position: relative; height: 100%; min-height: 320px; background: radial-gradient(ellipse at 50% 45%,#fff 0,#eef4f8 65%); }
+.model-viewer-shell { position: relative; height: 100%; }
+.model-view-options { position: absolute; top: 14px; right: 14px; z-index: 3; display: flex; gap: 3px; padding: 3px; border: 1px solid #d8e4ed; border-radius: 8px; background: #ffffffed; }
+.model-view-options button { min-height: 36px; padding: 6px 10px; border: 0; border-radius: 5px; color: #526b80; background: transparent; font: 600 10px var(--font-body); cursor: pointer; }
+.model-view-options button[aria-pressed="true"] { color: #fff; background: #173c58; }
+.model-view-options button:focus-visible { outline: 3px solid #b2283a; outline-offset: 2px; }
+.product-3d-dialog > .model-viewer-shell { height: min(60dvh,510px); }
 .product-3d-dialog > .model-viewer { height: min(60dvh,510px); }
 .model-canvas { position: absolute; inset: 0 0 65px; }
 .model-canvas[hidden] { display: none; }
@@ -85,3 +91,4 @@
 .model-reference { width: 96px; }
 .model-reference img { height: 84px; }
 @media(max-width:600px) { .model-reference { width: 68px; top: 10px; left: 10px; padding: 5px; } .model-reference img { height: 56px; } }
+@media(max-width:600px) { .model-view-options { top: 10px; right: 10px; } .model-view-options button { padding-inline: 8px; } .model-viewer-shell .model-canvas { top: 54px; } .product-3d-dialog > .model-viewer-shell { height: 56dvh; min-height: 340px; } }

@@ -10,8 +10,8 @@ describe('shipped product models',()=>{
     const hosted=SEED_PRODUCTS.map((product,index)=>({...product,id:'database-id-'+index,image:productImageFor(product)}));
     const supported=hosted.filter(product=>productModelFor(product));
     expect(supported.map(product=>product.name).sort()).toEqual(PRODUCT_MODEL_CATALOG.filter(entry=>hosted.some(product=>product.name===entry.label)).map(entry=>entry.label).sort());
-    expect(supported.length).toBeGreaterThan(35);
-    expect(supported.map(product=>product.name)).toEqual(expect.arrayContaining(['CPVC Reducer Tee','CPVC Ball Valve','PVC Double Tee (With Door)','PVC Single "Y" (With Door)']));
+    expect(supported.length).toBeGreaterThan(44);
+    expect(supported.map(product=>product.name)).toEqual(expect.arrayContaining(['Concealed Valve','CPVC Triple Brass Elbow','PVC Multi Floor Trap','PVC Nahani Trap','PVC Bend 87.5°','PVC Door Bend 87.5°','PVC Reducer']));
     expect(productModelFor({id:'db-reducer',name:'CPVC Reducer (Coupler)',category:'CPVC Fittings'})).toBeUndefined();
     expect(productModelFor({id:'db-pvc',name:'CPVC Coupler',category:'PVC Fittings'})).toBeUndefined();
   });
@@ -34,9 +34,9 @@ describe('shipped product models',()=>{
   });
   it('offers 3D only for products with self-contained GLB meshes',()=>{
     expect(productModelFor({id:'unmodelled-product'})).toBeUndefined();
-    for(const id of PRODUCT_MODEL_IDS) {
-      const model=productModelFor({id})!;
-      const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
+    const assets=PRODUCT_MODEL_IDS.flatMap(id=>{const model=productModelFor({id})!;return model.detail?[model.src,model.detail.src]:[model.src];});
+    for(const src of new Set(assets)) {
+      const bytes=readFileSync('public'+new URL(src,'http://local').pathname);
       expect(bytes.readUInt32LE(0)).toBe(0x46546c67);
       expect(bytes.readUInt32LE(4)).toBe(2);
       expect(bytes.readUInt32LE(8)).toBe(bytes.length);
@@ -67,5 +67,29 @@ describe('shipped product models',()=>{
     expect(productImageFor({id:'cpvc-coupler',image:'/images/products-v2/cpvc-coupler.png'})).toBe('/images/products-v2/cpvc-socket-coupler.png');
     expect(productImageFor({id:'cpvc-coupler',image:'https://example.com/uploaded.png'})).toBe('https://example.com/uploaded.png');
     expect(productImageFor({id:'database-id',name:'CPVC Coupler',category:'CPVC Fittings',image:'/images/products-v2/cpvc-coupler.png'})).toBe('/images/products-v2/cpvc-socket-coupler.png');
+  });
+  it('pairs the plain bend, inspection bend and reducer with the corresponding supplied photographs',()=>{
+    for(const [name,from,to] of [
+      ['PVC Bend 87.5°','pvc-bend-87-5.png','pvc-bend-87-5-b.png'],
+      ['PVC Door Bend 87.5°','pvc-bend-87-5-b.png','pvc-bend-87-5.png'],
+      ['PVC Reducer','pvc-coupler.png','pvc-socket-plug.png'],
+    ]) {
+      const product={id:'hosted-id',name,category:'PVC Fittings',image:'/images/products-v2/'+from};
+      const image=productImageFor(product);
+      expect(image).toBe('/images/products-v2/'+to);
+      expect(productModelFor({...product,image})?.reference).toBe(image);
+      const custom={...product,image:'https://example.com/custom.png'};
+      expect(productImageFor(custom)).toBe(custom.image);
+      expect(productModelFor(custom)).toBeUndefined();
+    }
+  });
+  it('offers a separate single-pipe mesh only for photographed pipe bundles',()=>{
+    for(const id of ['pvc-pipe','pvc-pipe-commercial','cpvc-pipe-sdr11','hdpe-pipe']) {
+      const model=productModelFor({id})!;
+      expect(model.detail?.src).not.toBe(model.src);
+      expect(model.detail?.src).toMatch(/-single\.glb\?v=/);
+      expect(model.detail?.viewFrom.every(Number.isFinite)).toBe(true);
+    }
+    for(const id of ['pvc-coupler','cpvc-coupler','water-tank','borewell-casing-pipe','ug-drainage-pipe']) expect(productModelFor({id})?.detail).toBeUndefined();
   });
 });

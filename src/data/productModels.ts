@@ -1,11 +1,18 @@
 import { PRODUCT_MODEL_CATALOG } from './productModelCatalog';
 
-export interface ProductModel { src: string; label: string; reference: string; viewFrom?: [number, number, number] }
+export interface ProductModel {
+  src: string; label: string; reference: string; viewFrom?: [number, number, number]; fov?: number;
+  detail?: { label: string; src: string; viewFrom: [number, number, number] };
+}
 
-const MODELS: Record<string, ProductModel> = Object.fromEntries(PRODUCT_MODEL_CATALOG.map(entry=>[entry.id,{src:entry.src,label:entry.label,reference:entry.reference,viewFrom:[...entry.viewFrom] as [number,number,number]}]));
+const MODELS: Record<string, ProductModel> = Object.fromEntries(PRODUCT_MODEL_CATALOG.map(entry=>[entry.id,{
+  src:entry.src,label:entry.label,reference:entry.reference,viewFrom:[...entry.viewFrom] as [number,number,number],
+  ...('fov' in entry?{fov:entry.fov}:{}),
+  ...('detail' in entry?{detail:{...entry.detail,viewFrom:[...entry.detail.viewFrom] as [number,number,number]}}:{}),
+}]));
 export const PILOT_MODEL_IDS = ['water-tank', 'cpvc-elbow-90', 'cpvc-coupler'];
 export const PRODUCT_MODEL_IDS = PRODUCT_MODEL_CATALOG.map(entry=>entry.id);
-export const FEATURED_MODEL_IDS = [...PILOT_MODEL_IDS,'black-tank','borewell-casing-pipe','pvc-coupler'];
+export const FEATURED_MODEL_IDS = ['water-tank','cpvc-coupler','pvc-coupler','borewell-casing-pipe','pvc-pipe','hdpe-pipe','cpvc-concealed-valve','pvc-multi-floor-trap'];
 const normalize=(name:string)=>name.trim().toLowerCase().replace(/°/g,'').replace(/\s+/g,' ');
 
 export function productModelFor(product: { id: string; name?:string; category?:string; image?:string }): ProductModel | undefined {

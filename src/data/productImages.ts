@@ -30,6 +30,16 @@ export function productImageFor(product: Pick<Product, "id" | "image"> & Partial
   if (coupler && ["/images/products-v2/cpvc-coupler.png", "/images/orbit/cpvc-coupler.png"].includes(normalized)) {
     return "/images/products-v2/cpvc-socket-coupler.png";
   }
+  // Only correct known shipped references; uploaded photos pass through.
+  const repairs=[
+    {id:'pvc-bend-87-5',name:'PVC Bend 87.5°',from:'pvc-bend-87-5.png',to:'pvc-bend-87-5-b.png'},
+    {id:'pvc-door-bend-87-5',name:'PVC Door Bend 87.5°',from:'pvc-bend-87-5-b.png',to:'pvc-bend-87-5.png'},
+    {id:'pvc-reducer',name:'PVC Reducer',from:'pvc-coupler.png',to:'pvc-socket-plug.png'},
+  ];
+  for(const repair of repairs) {
+    const sameProduct=product.id===repair.id || (product.name===repair.name && product.category==='PVC Fittings');
+    if(sameProduct && normalized===`/images/products-v2/${repair.from}`) return `/images/products-v2/${repair.to}`;
+  }
   if (SHIPPED_IMAGES.has(normalized)) return normalized;
 
   const filename = normalized.split("/").pop() ?? "";

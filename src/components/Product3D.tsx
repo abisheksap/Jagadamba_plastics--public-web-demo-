@@ -21,9 +21,16 @@ class ViewerBoundary extends Component<{ children: ReactNode }, { failed: boolea
 }
 function Viewer({ product }: { product: Product }) {
   const model=productModelFor(product);
-  return model ? <ViewerBoundary><Suspense fallback={<div className="model-loading" role="status">Opening 3D viewer…</div>}>
-    <ModelCanvas model={model} name={product.name} image={product.image} />
-  </Suspense></ViewerBoundary> : null;
+  const [detail,setDetail]=useState(false);
+  if(!model) return null;
+  const active=detail && model.detail?{...model,...model.detail}:model;
+  const canvas=<ViewerBoundary><Suspense fallback={<div className="model-loading" role="status">Opening 3D viewer…</div>}>
+    <ModelCanvas model={active} name={product.name} image={product.image} />
+  </Suspense></ViewerBoundary>;
+  return model.detail?<div className="model-viewer-shell"><div className="model-view-options" role="group" aria-label="Pipe visualization">
+    <button type="button" aria-pressed={!detail} onClick={()=>setDetail(false)}>Pipe bundle</button>
+    <button type="button" aria-pressed={detail} onClick={()=>setDetail(true)}>{model.detail.label}</button>
+  </div>{canvas}</div>:canvas;
 }
 const modelNote = 'Illustrative 3D model. Refer to product specifications for sizes.';
 
