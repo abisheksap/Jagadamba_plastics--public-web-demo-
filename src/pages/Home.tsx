@@ -10,6 +10,7 @@ import { DirectionArrow, ProductExplorer } from "../components/ProductExplorer";
 import { useSiteData } from "../data/SiteDataProvider";
 import { pickApproved } from "../data/backend";
 import type { Product } from "../data/types";
+import { PRODUCT_GROUPS } from "../data/types";
 
 // below-the-fold sections: their code and images load only when the visitor scrolls near them
 const ProcessJourney = lazy(() => import("../components/ProcessJourney").then((m) => ({ default: m.ProcessJourney })));
@@ -97,6 +98,19 @@ export default function Home() {
           <div className="stem" />
         </a>
       </section>
+      <nav className="home-family-nav" aria-label="Explore our product systems">
+        <div className="wrap home-family-grid">
+          {PRODUCT_GROUPS.map((group) => {
+            const product = products.find((item) => group.categories.includes(item.category));
+            const count = products.filter((item) => group.categories.includes(item.category)).length;
+            return <Link key={group.id} to={`/products?group=${group.id}`} className="home-family-link">
+              {product && <img src={product.image} alt="" width="68" height="68" loading="lazy" />}
+              <span className="home-family-name"><strong>{group.label}</strong><small>{count} products · {group.eyebrow}</small></span>
+              <DirectionArrow diagonal />
+            </Link>;
+          })}
+        </div>
+      </nav>
 
       <section className="ticker-wrap section-reveal">{isVisible("ticker") && <Ticker items={content.tickerItems} />}</section>
 

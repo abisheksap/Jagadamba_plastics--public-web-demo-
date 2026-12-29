@@ -3,72 +3,26 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { adminCredential } from "../data/adminAuth";
 import { useAdminOps, useSiteData } from "../data/SiteDataProvider";
 import type { HeroChip, HeroChipLayout, Product } from "../data/types";
+import { SHOWCASE_STAGE, SHOWCASE_MOTION_BOUNDS, defaultChipSize, normalizeHeroChip, normalizeShowcaseMotion, resolveShowcaseItems } from "../components/showcaseLayout";
+import { ProductShowcase } from "../components/ProductShowcase";
 
 interface WorkChip extends HeroChip {
   product: Product;
 }
 
-const CANVAS_W = 900;
-const CANVAS_H = 560;
-
-/** Mirrors the standalone arrange-controller: stage anchor is (50%, 52%),
- * so y coordinates above 0 sit toward the top of the hero group. */
-const ANCHOR = { x: CANVAS_W / 2, y: CANVAS_H * 0.52 };
-
-function defaultSize(chip: WorkChip): { w: number; h: number } {
-  const name = chip.product.name.toLowerCase();
-  const category = chip.product.category;
-  if (category === "Water Tank") {
-    return name.includes("black") ? { w: 104, h: 142 } : { w: 122, h: 158 };
-  }
-  if (category === "HDPE Pipe" || category === "PVC Pipe" || category === "CPVC Pipe") {
-    return name.includes("ns upvc") ? { w: 76, h: 190 } : { w: 56, h: 150 };
-  }
-  return { w: 76, h: 76 };
-}
-
-function seedLayout(products: Product[]): WorkChip[] {
-  // Start from the site's default family-shot arrangement, expressed in the
-  // same coordinate space the arranger saves.
-  const slots: Array<{ match: string; bx: number; by: number; z: number }> = [
-    { match: "jagadamba water tank", bx: -40, by: -160, z: 3 },
-    { match: "black tank", bx: 44, by: -150, z: 4 },
-    { match: "borewell", bx: 110, by: -130, z: 2 },
-    { match: "ug drainage", bx: 138, by: -110, z: 2 },
-    { match: "hdpe pipe", bx: 148, by: -90, z: 2 },
-    { match: "ns upvc", bx: -116, by: -140, z: 2 },
-    { match: "cpvc pipe sdr", bx: -156, by: -120, z: 2 },
-    { match: "pvc pipe (commercial)", bx: -186, by: -100, z: 1 },
-    { match: "cpvc elbow 90", bx: -59, by: 50, z: 4 },
-    { match: "cpvc elbow 45", bx: -156, by: 20, z: 4 },
-    { match: "cross tee", bx: -213, by: 36, z: 4 },
-    { match: "cpvc union", bx: -213, by: 24, z: 4 },
-    { match: "concealed valve", bx: -107, by: 6, z: 4 },
-    { match: "reducing tee", bx: -55, by: -5, z: 4 },
-    { match: "male thread", bx: 23, by: -11, z: 4 },
-    { match: "double tee", bx: 6, by: 55, z: 4 },
-    { match: "single tee", bx: 68, by: 46, z: 4 },
-    { match: "coupler", bx: 120, by: 32, z: 4 },
-    { match: "bend 45", bx: 146, by: -34, z: 4 },
-    { match: "end cap", bx: 177, by: 46, z: 4 },
-    { match: "p trap", bx: 198, by: -8, z: 4 },
-  ];
-  const out: WorkChip[] = [];
-  const used = new Set<string>();
-  for (const slot of slots) {
-    const product = products.find((p) => p.name.toLowerCase().includes(slot.match));
-    if (product && !used.has(product.id)) {
-      used.add(product.id);
-      out.push({ productId: product.id, ...slot, product });
-    }
-  }
-  return out;
-}
+const CANVAS_W = SHOWCASE_STAGE.width;
+const CANVAS_H = SHOWCASE_STAGE.height;
+const ANCHOR = { x: SHOWCASE_STAGE.anchorX, y: SHOWCASE_STAGE.anchorY };
+const defaultSize = (chip: WorkChip) => defaultChipSize(chip.product);
+const seedLayout = (products: Product[]): WorkChip[] => resolveShowcaseItems(products);
 
 export default function AdminArranger() {
   const { products, heroLayout, mode } = useSiteData();
   const ops = useAdminOps(adminCredential());
-  const [chips, setChips] = useState<WorkChip[]>([]);
+  const [chips, setChips] = useState<WorkChip[]>(() => resolveShowcaseItems(products, heroLayout));
+  const [motion, setMotion] = useState(() => normalizeShowcaseMotion(heroLayout?.motion));
+  const [canvasScale, setCanvasScale] = useState(1);
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [step, setStep] = useState(4);
   const [snap, setSnap] = useState(0);
@@ -90,22 +44,46 @@ export default function AdminArranger() {
   useEffect(() => {
     setChips((cur) => {
       const byId = new Map<string, Product>(products.map((p) => [p.id, p]));
-      if (cur.length > 0) {
+      if (dirty) {
         // keep current work, but re-bind products that still exist
         return cur.filter((c) => byId.has(c.productId)).map((c) => ({ ...c, product: byId.get(c.productId)! }));
       }
-      const fromSaved: WorkChip[] = (heroLayout?.chips ?? [])
-        .filter((c) => byId.has(c.productId))
-        .map((c) => ({ ...c, product: byId.get(c.productId)! }));
-      return fromSaved.length > 0 ? fromSaved : seedLayout(products);
+      return resolveShowcaseItems(products, heroLayout);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products, heroLayout]);
+    if (!dirty) setMotion(normalizeShowcaseMotion(heroLayout?.motion));
+  }, [products, heroLayout, dirty]);
+
+  useEffect(() => {
+    const wrapper = canvasWrapRef.current;
+    if (!wrapper) return;
+    const measure = () => setCanvasScale(Math.min(1, wrapper.clientWidth / CANVAS_W));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, []);
+
+  const previewLayout = useMemo<HeroChipLayout>(() => ({
+    version: 1, motion, chips: chips.flatMap((chip) => {
+      const normalized = normalizeHeroChip(chip);
+      return normalized ? [normalized] : [];
+    }),
+  }), [chips, motion]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const selectedChips = useMemo(() => chips.filter((c) => selected.includes(c.productId)), [chips, selected]);
 
   const mutate = useCallback((fn: (chips: WorkChip[]) => WorkChip[]) => {
-    setChips((cur) => fn(cur));
+    setChips((cur) => fn(cur).flatMap((chip) => {
+      const normalized = normalizeHeroChip(chip);
+      return normalized ? [{ ...normalized, product: chip.product }] : [];
+    }));
     setDirty(true);
   }, []);
 
@@ -264,7 +242,7 @@ export default function AdminArranger() {
       cur.map((c) => {
         const o = drag.orig.get(c.productId);
         if (!o) return c;
-        return { ...c, bx: Math.round(o.bx + dx), by: Math.round(o.by + dy) };
+        return { ...c, ...normalizeHeroChip({ ...c, bx: Math.round(o.bx + dx), by: Math.round(o.by + dy) }) };
       }),
     );
     setDirty(true);
@@ -281,7 +259,8 @@ export default function AdminArranger() {
     try {
       const layout: HeroChipLayout = {
         version: 1,
-        chips: chips.map(({ productId, bx, by, z, w, h }) => ({ productId, bx, by, z, w, h })),
+        chips: previewLayout.chips,
+        motion,
         updatedBy: "admin",
       };
       await ops.saveHeroLayout(layout);
@@ -301,6 +280,7 @@ export default function AdminArranger() {
     try {
       await ops.clearHeroLayout();
       setChips(seedLayout(products));
+      setMotion(normalizeShowcaseMotion());
       setSelected([]);
       setDirty(false);
       setMsg("Arrangement reset to the default layout.");
@@ -331,20 +311,20 @@ export default function AdminArranger() {
           <button className="admin-btn" onClick={onReset} disabled={busy}>
             Reset layout
           </button>
-          <button className="admin-btn primary" onClick={onSave} disabled={busy || (!dirty && chips.length > 0)}>
+          <button className="admin-btn primary" onClick={onSave} disabled={busy || !dirty}>
             {busy ? "Saving…" : dirty ? "Save arrangement" : "Saved"}
           </button>
         </div>
       </header>
 
       {error && (
-        <div className="admin-card" style={{ borderColor: "#e02129" }}>
-          <span style={{ color: "#ff8a8f" }}>{error}</span>
+        <div className="admin-card" role="alert" style={{ borderColor: "#e02129" }}>
+          <span style={{ color: "var(--red)" }}>{error}</span>
         </div>
       )}
       {msg && (
-        <div className="admin-card" style={{ borderColor: "#2e7d55" }}>
-          <span style={{ color: "#7dd4a8" }}>{msg}</span>
+        <div className="admin-card" role="status" style={{ borderColor: "#2e7d55" }}>
+          <span style={{ color: "var(--text-hi)" }}>{msg}</span>
         </div>
       )}
 
@@ -374,7 +354,7 @@ export default function AdminArranger() {
         </div>
       )}
 
-      <div className="admin-card">
+      <div className="admin-card arrange-editor">
         <div className="admin-toolbar">
           <span className="pill-note">STEP</span>
           {[1, 4, 10, 25].map((v) => (
@@ -393,6 +373,7 @@ export default function AdminArranger() {
             onChange={(e) => setSnap(Math.max(0, Number(e.target.value) || 0))}
             style={{ width: 64 }}
             aria-label="Snap to grid"
+            name="snap"
           />
           <button
             className={`admin-btn small${guides ? " primary" : ""}`}
@@ -405,9 +386,11 @@ export default function AdminArranger() {
           </span>
         </div>
 
+        <div ref={canvasWrapRef} className="arrange-canvas-wrap" style={{ height: CANVAS_H * canvasScale }}>
         <div
           ref={canvasRef}
           className={`arrange-canvas${guides ? " center-guide middle-guide" : ""}`}
+          style={{ width: CANVAS_W, height: CANVAS_H, transform: `scale(${canvasScale})`, transformOrigin: "top left" }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) clearSel();
           }}
@@ -417,7 +400,8 @@ export default function AdminArranger() {
             const w = c.w ?? size.w;
             const h = c.h ?? size.h;
             return (
-              <div
+              <button
+                type="button"
                 key={c.productId}
                 className={`arrange-chip${selected.includes(c.productId) ? " selected" : ""}`}
                 style={{
@@ -430,41 +414,53 @@ export default function AdminArranger() {
                 onPointerDown={(e) => onChipPointerDown(e, c)}
                 onPointerMove={onChipPointerMove}
                 onPointerUp={onChipPointerUp}
+                onPointerCancel={onChipPointerUp}
+                onLostPointerCapture={onChipPointerUp}
+                tabIndex={0}
+                aria-label={`Select ${c.product.name}`}
+                aria-pressed={selected.includes(c.productId)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleSelect(c.productId, event.shiftKey); }
+                  const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+                  if (delta && selected.includes(c.productId)) { event.preventDefault(); nudge(delta[0], delta[1]); }
+                }}
               >
                 <span className="disc">
                   <img
                     className="arrange-product-image"
                     src={c.product.image}
                     alt={c.product.name}
+                    width={w}
+                    height={h}
                     draggable={false}
                   />
                 </span>
                 <span className="chip-name">{c.product.name}</span>
-              </div>
+              </button>
             );
           })}
         </div>
+        </div>
         <p className="pill-note" style={{ marginTop: 8 }}>
-          Coordinates use the same stage space as the standalone arrange-controller (anchor at 50% / 52%).
+          Drag to move. Shift-click to select multiple products. Use arrow keys to nudge a selected product.
         </p>
       </div>
-
       <div className="admin-card">
         <h3>Selected products</h3>
         {selectedChips.length === 0 ? (
           <div className="empty-state">Click a product on the canvas to select it. Shift-click adds to the selection.</div>
         ) : (
           <div className="admin-toolbar">
-            <button className="admin-btn small" onClick={() => nudge(-step, 0)}>
+            <button className="admin-btn small" aria-label="Move selected products left" onClick={() => nudge(-step, 0)}>
               ←
             </button>
-            <button className="admin-btn small" onClick={() => nudge(0, -step)}>
+            <button className="admin-btn small" aria-label="Move selected products up" onClick={() => nudge(0, -step)}>
               ↑
             </button>
-            <button className="admin-btn small" onClick={() => nudge(0, step)}>
+            <button className="admin-btn small" aria-label="Move selected products down" onClick={() => nudge(0, step)}>
               ↓
             </button>
-            <button className="admin-btn small" onClick={() => nudge(step, 0)}>
+            <button className="admin-btn small" aria-label="Move selected products right" onClick={() => nudge(step, 0)}>
               →
             </button>
             <span className="pill-note" style={{ marginLeft: 8 }}>
@@ -542,6 +538,20 @@ export default function AdminArranger() {
           </div>
         )}
       </div>
+      <div className="admin-card arrange-preview">
+        <h3>Animation & live preview</h3>
+        <p className="pill-note">Preview your unsaved changes. Hover over the products or use Expand collection to check the motion.</p>
+        <div className="arrange-motion-controls">
+          {(["scatterSpread", "durationMs", "tiltDeg"] as const).map((key) => (
+            <label key={key}>
+              <span>{key === "scatterSpread" ? "Expansion" : key === "durationMs" ? "Duration" : "Product tilt"}<b>{motion[key]}{key === "durationMs" ? " ms" : key === "tiltDeg" ? "°" : "×"}</b></span>
+              <input type="range" name={key} {...SHOWCASE_MOTION_BOUNDS[key]} value={motion[key]} onChange={(event) => { setMotion((current) => ({ ...current, [key]: Number(event.target.value) })); setDirty(true); }} />
+            </label>
+          ))}
+        </div>
+        <ProductShowcase layoutOverride={previewLayout} />
+      </div>
+
     </>
   );
 }

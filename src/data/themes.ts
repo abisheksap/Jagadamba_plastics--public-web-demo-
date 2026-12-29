@@ -2,7 +2,7 @@
 // and a matching CSS variable override block at the end of src/index.css.
 //
 // The default public identity is derived directly from the Jagadamba logo:
-// deep navy, signature red and a warm cream paper base. Alternate concepts
+// deep navy, signature red and a crisp white base. Alternate concepts
 // remain available from Admin → Settings without changing the brand default.
 
 export interface ThemeDef {
@@ -72,9 +72,9 @@ export const THEMES: ThemeDef[] = [
   },
   {
     id: "heritage-cream",
-    name: "Heritage Cream",
-    description: "Warm paper, ink blue and the signature Jagadamba red.",
-    swatch: { bg: "#f4eddd", accent: "#064c92", cta: "#e02129" },
+    name: "Jagadamba Modern",
+    description: "Crisp white, deep navy and the signature Jagadamba red.",
+    swatch: { bg: "#f4f7fa", accent: "#102b46", cta: "#d52d3f" },
   },
   {
     id: "jagadamba-dark",

@@ -165,23 +165,26 @@ function stableUnit(seed: string): number {
   return (hash >>> 0) / 4294967295;
 }
 
-/** Deterministic version of the prototype's angle-sorted radial scatter. */
+/** Two balanced rings, with deterministic separation for differently sized products. */
 export function buildScatterPlacements(
-  items: Array<Pick<ShowcaseItem, "productId" | "bx" | "by" | "className">>,
+  items: Array<Pick<ShowcaseItem, "productId" | "bx" | "by" | "className" | "product"> & Partial<Pick<ShowcaseItem, "w" | "h">>>,
   motion: HeroChipMotion = DEFAULT_SHOWCASE_MOTION,
 ): Map<string, ScatterPlacement> {
   const settings = normalizeShowcaseMotion(motion);
   const ordered = [...items].sort((a, b) => Math.atan2(a.bx, -a.by) - Math.atan2(b.bx, -b.by));
   const placements = new Map<string, ScatterPlacement>();
-  const slot = 360 / Math.max(ordered.length, 1);
-  ordered.forEach((item, index) => {
-    const large = /chip-(tank|pipe|coil)/.test(item.className);
-    const jitter = (stableUnit(`${item.productId}:angle`) * 2 - 1) * slot * (large ? 0.32 : 0.22);
-    const angle = index * slot + jitter;
+  const largeItems = ordered.filter((item) => /chip-(tank|pipe|coil)/.test(item.className));
+  const smallItems = ordered.filter((item) => !largeItems.includes(item));
+  ordered.forEach((item) => {
+    const large = largeItems.includes(item);
+    const ring = large ? largeItems : smallItems;
+    const slot = 360 / Math.max(ring.length, 1);
+    const jitter = (stableUnit(`${item.productId}:angle`) * 2 - 1) * slot * .08;
+    const angle = ring.indexOf(item) * slot + (large ? 0 : 15) + jitter;
     const radians = (angle * Math.PI) / 180;
     const baseDistance = large
-      ? 270 + stableUnit(`${item.productId}:distance`) * 48
-      : 165 + stableUnit(`${item.productId}:distance`) * 38;
+      ? 320 + stableUnit(`${item.productId}:distance`) * 12
+      : 165 + stableUnit(`${item.productId}:distance`) * 12;
     const distance = baseDistance * settings.scatterSpread;
     placements.set(item.productId, {
       x: Math.sin(radians) * distance,
@@ -189,6 +192,36 @@ export function buildScatterPlacements(
       rotation: (stableUnit(`${item.productId}:tilt`) * 2 - 1) * settings.tiltDeg,
     });
   });
+  const boxes = ordered.map((item) => {
+    const point = placements.get(item.productId)!;
+    const size = defaultChipSize(item.product, item.className);
+    const radians = point.rotation * Math.PI / 180;
+    const cos = Math.abs(Math.cos(radians)), sin = Math.abs(Math.sin(radians));
+    const w = item.w ?? size.w, h = item.h ?? size.h;
+    return { point, halfW: (w * cos + h * sin) / 2 + 6, halfH: (w * sin + h * cos) / 2 + 6 };
+  });
+  // Relax colliding boxes once per layout change, never during animation.
+  for (let iteration = 0; iteration < 70; iteration += 1) {
+    let collisions = 0;
+    for (let a = 0; a < boxes.length; a += 1) {
+      for (let b = a + 1; b < boxes.length; b += 1) {
+        const first = boxes[a], second = boxes[b];
+        const dx = second.point.x - first.point.x, dy = second.point.y - first.point.y;
+        const overlapX = first.halfW + second.halfW - Math.abs(dx);
+        const overlapY = first.halfH + second.halfH - Math.abs(dy);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        collisions += 1;
+        if (overlapX < overlapY) {
+          const shift = (overlapX / 2 + .05) * (dx < 0 ? -1 : 1);
+          first.point.x -= shift; second.point.x += shift;
+        } else {
+          const shift = (overlapY / 2 + .05) * (dy < 0 ? -1 : 1);
+          first.point.y -= shift; second.point.y += shift;
+        }
+      }
+    }
+    if (!collisions) break;
+  }
   return placements;
 }
 
@@ -203,4 +236,41 @@ export function interpolatePlacement(
     y: item.by + (target.y - item.by) * progress,
     rotation: target.rotation * progress,
   };
+}
+
+export interface ShowcaseFramePlacement extends ScatterPlacement { scale: number }
+
+/** Fit actual rotated bounds on every frame. No DOM measurement or competing camera transition. */
+export function buildShowcaseFrame(
+  items: ShowcaseItem[],
+  scatter: Map<string, ScatterPlacement>,
+  width: number,
+  height: number,
+  progress: number,
+): Map<string, ShowcaseFramePlacement> {
+  const frame = new Map<string, ShowcaseFramePlacement>();
+  if (!items.length || width <= 0 || height <= 0) return frame;
+  const positions = items.map((item) => {
+    const point = interpolatePlacement(item, scatter.get(item.productId), clamp(progress, 0, 1));
+    const size = defaultChipSize(item.product, item.className);
+    const radians = point.rotation * Math.PI / 180;
+    const cos = Math.abs(Math.cos(radians)), sin = Math.abs(Math.sin(radians));
+    const w = item.w ?? size.w, h = item.h ?? size.h;
+    return { item, point, halfW: (w * cos + h * sin) / 2, halfH: (w * sin + h * cos) / 2 };
+  });
+  const minX = Math.min(...positions.map(({ point, halfW }) => point.x - halfW));
+  const maxX = Math.max(...positions.map(({ point, halfW }) => point.x + halfW));
+  const minY = Math.min(...positions.map(({ point, halfH }) => point.y - halfH));
+  const maxY = Math.max(...positions.map(({ point, halfH }) => point.y + halfH));
+  const padding = Math.min(32, width * .06, height * .06);
+  const scale = Math.min(1.3, (width - padding * 2) / Math.max(1, maxX - minX), (height - padding * 2) / Math.max(1, maxY - minY));
+  for (const { item, point } of positions) {
+    frame.set(item.productId, {
+      x: width / 2 + (point.x - (minX + maxX) / 2) * scale,
+      y: height / 2 + (point.y - (minY + maxY) / 2) * scale,
+      rotation: point.rotation,
+      scale,
+    });
+  }
+  return frame;
 }

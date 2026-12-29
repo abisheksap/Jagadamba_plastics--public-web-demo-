@@ -3,7 +3,7 @@
   border-radius: 0;
 }
 
-.arrange-chip .arrange-product-image {
+.arrange-chip .disc .arrange-product-image {
   display: block;
   width: 100%;
   height: 100%;
@@ -17,7 +17,20 @@
   user-select: none;
 }
 
-.arrange-chip.selected .arrange-product-image {
-  outline: 2px solid var(--red);
-  outline-offset: 5px;
-}
+.arrange-canvas-wrap { width: 100%; max-width: 900px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #f3f7fa; }
+.arrange-canvas-wrap .arrange-canvas { max-width: none; margin: 0; border: 0; border-radius: 0; overflow: visible; background: #f3f7fa; }
+.arrange-canvas-wrap .arrange-chip, .arrange-canvas-wrap .arrange-chip:active { padding: 0; border: 0; background: transparent; font: inherit; user-select: none; touch-action: none; transform: translate(-50%,-50%); transition: outline-color .2s; }
+.admin-card.arrange-editor:hover { transform: none; }
+.arrange-canvas-wrap .arrange-chip .disc { display: block; width: 100%; height: 100%; overflow: visible; border-radius: 0; border: 0; background: transparent; box-shadow: none; }
+.arrange-canvas-wrap .arrange-chip img { filter: drop-shadow(0 10px 6px #153b5526); }
+.arrange-canvas-wrap .arrange-chip:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.arrange-motion-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin: 24px 0; }
+.arrange-motion-controls label > span { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 12px; }
+.arrange-motion-controls label b { font-weight: 500; color: var(--text-dim); }
+.arrange-motion-controls input { width: 100%; accent-color: var(--red); }
+.arrange-preview .showcase-component { max-width: 760px; margin-inline: auto; }
+@media (max-width: 650px) { .arrange-motion-controls { grid-template-columns: 1fr; gap: 15px; } }
+
+.arrange-canvas-wrap .arrange-chip.selected .disc, .arrange-chip.selected .arrange-product-image { outline: none; }
+.arrange-canvas-wrap .arrange-chip .chip-name { opacity: 0; padding: 4px 7px; border-radius: 4px; color: #fff; background: #102b46; text-shadow: none; }
+.arrange-canvas-wrap .arrange-chip.selected .chip-name, .arrange-canvas-wrap .arrange-chip:hover .chip-name { opacity: 1; }

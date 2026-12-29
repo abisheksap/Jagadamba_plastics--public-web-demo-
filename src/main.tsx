@@ -13,6 +13,7 @@ import "./refresh.css";
 import "./sections.css";
 import "./polish.css";
 import "./modern.css";
+import "./components/showcase.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
