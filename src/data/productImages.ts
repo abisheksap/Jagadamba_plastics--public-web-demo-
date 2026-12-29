@@ -25,6 +25,10 @@ export function productImageFor(product: Pick<Product, "id" | "image">): string 
   if (!source || isExternalImage(source)) return source || SEED_IMAGES.get(product.id) || "";
 
   const normalized = normalizeShippedPath(source.split("?")[0]);
+  // The earlier catalogue mapped this product to a brass elbow photograph.
+  if (product.id === "cpvc-coupler" && ["/images/products-v2/cpvc-coupler.png", "/images/orbit/cpvc-coupler.png"].includes(normalized)) {
+    return "/images/products-v2/cpvc-socket-coupler.png";
+  }
   if (SHIPPED_IMAGES.has(normalized)) return normalized;
 
   const filename = normalized.split("/").pop() ?? "";

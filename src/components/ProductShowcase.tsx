@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useSiteData } from "../data/SiteDataProvider";
 import type { HeroChipLayout } from "../data/types";
+import { showcaseImageFor } from "../data/showcaseImages";
 import { buildScatterPlacements, buildShowcaseFrame, defaultChipSize, normalizeShowcaseMotion, resolveShowcaseItems } from "./showcaseLayout";
 
 export function ProductShowcase({ layoutOverride }: { layoutOverride?: HeroChipLayout }) {
@@ -79,7 +80,7 @@ export function ProductShowcase({ layoutOverride }: { layoutOverride?: HeroChipL
               const defaultSize = defaultChipSize(item.product, item.className);
               const style = { "--tx": `${point.x}px`, "--ty": `${point.y}px`, "--rot": `${point.rotation}deg`, "--chip-scale": point.scale, "--z": item.z, width: item.w ?? defaultSize.w, height: item.h ?? defaultSize.h } as CSSProperties;
               return <Link key={item.productId} to={`/products/${item.productId}`} className={`orbit-chip ${item.className}`} style={style} aria-label={`View ${item.product.name}`}>
-                <span className="chip-disc"><img src={item.product.image} alt="" width={item.w ?? defaultSize.w} height={item.h ?? defaultSize.h} loading="eager" decoding="async" /></span>
+                <span className="chip-disc"><img src={showcaseImageFor(item.product)} alt="" width={item.w ?? defaultSize.w} height={item.h ?? defaultSize.h} loading="eager" decoding="async" /></span>
                 <span className="chip-label">{item.product.name}</span>
               </Link>;
             })}
@@ -88,8 +89,8 @@ export function ProductShowcase({ layoutOverride }: { layoutOverride?: HeroChipL
         {items.length === 0 && <p className="showcase-empty">Our collection is being updated. <Link to="/products">Explore all products</Link></p>}
       </div>
       <div className="showcase-footer">
-        <span><i aria-hidden="true" />{items.length} products. Made to work together.</span>
-        <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={orbitId}>{expanded ? "Regroup products" : "Expand collection"}<span aria-hidden="true">{expanded ? "−" : "+"}</span></button>
+        <span className="showcase-invitation"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 4h5v5H4zM15 4h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/></svg><span><strong>{items.length} products. One connected range.</strong><small>{expanded ? "Select any product to explore its details." : "Hover to explore, or open the collection."}</small></span></span>
+        <button type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded} aria-controls={orbitId}><span>{expanded ? "Bring together" : "Explore collection"}</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={expanded ? "M4 9h5V4M20 15h-5v5M9 9 3 3M15 15l6 6" : "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"}/></svg></button>
       </div>
     </div>
   );

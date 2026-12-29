@@ -1,4 +1,5 @@
 import type { HeroChip, HeroChipLayout, HeroChipMotion, Product } from "../data/types";
+import { SHOWCASE_IMAGES } from "../data/showcaseImages";
 
 export const SHOWCASE_STAGE = {
   width: 900,
@@ -110,11 +111,45 @@ export function productChipClass(product: Product): string {
 }
 
 export function defaultChipSize(product: Product, className = productChipClass(product)): { w: number; h: number } {
+  const image = SHOWCASE_IMAGES[product.image];
+  if (image) {
+    const tank = className.includes("chip-tank"), pipe = className.includes("chip-pipe");
+    const maxW = tank ? 140 : pipe ? 85 : 90;
+    const maxH = tank ? 180 : pipe ? 205 : 82;
+    const ratio = Math.min(maxW / image.width, maxH / image.height);
+    return { w: Math.round(image.width * ratio), h: Math.round(image.height * ratio) };
+  }
   if (className.includes("chip-tank-b")) return { w: 104, h: 142 };
   if (className.includes("chip-tank")) return { w: 122, h: 158 };
   if (className.includes("chip-pipe-lg")) return { w: 76, h: 190 };
   if (className.includes("chip-pipe")) return { w: 56, h: 150 };
   return { w: 76, h: 76 };
+}
+
+/** A composed family portrait with shared baselines and evenly spaced fittings. */
+export function arrangeHeroChips(products: Product[]): HeroChip[] {
+  const tanks = products.filter(p => p.category === "Water Tank");
+  const pipes = products.filter(p => ["HDPE Pipe", "PVC Pipe", "CPVC Pipe"].includes(p.category));
+  const fittings = products.filter(p => !tanks.includes(p) && !pipes.includes(p));
+  const result: HeroChip[] = [];
+  tanks.forEach((product,index) => {
+    const size = defaultChipSize(product);
+    result.push({ productId: product.id, bx: (index-(tanks.length-1)/2)*154, by: -26-size.h/2, z: 2 });
+  });
+  const leftCount = Math.ceil(pipes.length/2);
+  pipes.forEach((product,index) => {
+    const left = index < leftCount;
+    const slot = left ? index : index-leftCount;
+    const size = defaultChipSize(product);
+    result.push({ productId: product.id, bx: (left ? -1 : 1)*(192+slot*94), by: -26-size.h/2, z: 1 });
+  });
+  const columns = Math.min(7,Math.max(1,Math.ceil(fittings.length/2)));
+  fittings.forEach((product,index) => {
+    const row = Math.floor(index/columns), count = Math.min(columns,fittings.length-row*columns);
+    const size = defaultChipSize(product);
+    result.push({ productId: product.id, bx: ((index%columns)-(count-1)/2)*108, by: 76+row*106-size.h/2, z: 3 });
+  });
+  return result;
 }
 
 export function buildDefaultHeroChips(products: Product[]): HeroChip[] {
@@ -135,13 +170,23 @@ export function buildDefaultHeroChips(products: Product[]): HeroChip[] {
     chips.push({ productId: product.id, bx: Math.cos(angle) * 260, by: Math.sin(angle) * 60, z: 1 });
     extra += 1;
   }
-  return chips;
+  const selected = chips.flatMap(chip => { const product = products.find(p => p.id===chip.productId); return product ? [product] : []; });
+  return arrangeHeroChips(selected);
 }
 
 /** `undefined` means use defaults; a saved layout with zero chips stays empty. */
 export function resolveShowcaseItems(products: Product[], layout?: HeroChipLayout): ShowcaseItem[] {
-  const source = layout === undefined ? buildDefaultHeroChips(products) : layout.chips;
+  let source = layout === undefined ? buildDefaultHeroChips(products) : layout.chips;
   const byId = new Map(products.map((product) => [product.id, product]));
+  // Upgrade the shipped legacy portrait, including saved subsets, without moving custom layouts.
+  if (layout && layout.imageBounds !== "trimmed" && source.length >= 8) {
+    const legacy = source.filter(chip => {
+      const product = byId.get(chip.productId);
+      const slot = product && DEFAULT_SLOTS.find(item => product.name.toLowerCase().includes(item.match));
+      return slot && Math.abs(chip.bx-slot.bx)<1 && Math.abs(chip.by-slot.by)<1;
+    });
+    if (legacy.length/source.length >= .85) source = arrangeHeroChips(source.flatMap(chip => { const product=byId.get(chip.productId); return product?[product]:[]; }));
+  }
   const used = new Set<string>();
   const items: ShowcaseItem[] = [];
   for (const rawChip of source) {

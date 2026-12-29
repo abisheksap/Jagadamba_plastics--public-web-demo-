@@ -282,3 +282,11 @@
 }
 @media (max-width: 360px) { .explorer-tabs button { padding-inline: 8px; font-size: 9px; } }
 @media (prefers-reduced-motion: reduce) { .home-family-link img,.explorer-product { transition: none; } }
+
+:root .home-page .ticker { height: 54px; background: #edf3f8; border-block: 1px solid #dce6ed; }
+:root .home-page .ticker-item { gap: 12px; font-size: 11px; letter-spacing: .035em; color: #5a7186; }
+:root .home-page .ticker-item b { font-weight: 650; color: #284d6b; }
+:root .home-page .tk-joint { width: 6px; height: 6px; border-radius: 50%; background: #7da2bf; }
+:root .home-page .ticker-pause { width: 34px; height: 34px; right: 12px; border: 1px solid #c5d6e2; background: #f8fbfd; color: #284d6b; box-shadow: 0 0 0 8px #edf3f8; }
+:root .home-page .ticker-pause:hover { color: #fff; background: #284d6b; border-color: #284d6b; transform: translateY(-50%); }
+.arrange-editor .admin-toolbar { flex-wrap: wrap; }

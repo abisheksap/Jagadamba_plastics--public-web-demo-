@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildScatterPlacements, buildShowcaseFrame, defaultChipSize, resolveShowcaseItems } from "../src/components/showcaseLayout";
+import { arrangeHeroChips, buildScatterPlacements, buildShowcaseFrame, defaultChipSize, resolveShowcaseItems } from "../src/components/showcaseLayout";
+import { SEED_PRODUCTS } from "../src/data/seedCatalog";
+import { SHOWCASE_IMAGES } from "../src/data/showcaseImages";
 import type { HeroChipLayout, Product } from "../src/data/types";
 
 const products: Product[] = [
@@ -9,6 +11,44 @@ const products: Product[] = [
 ];
 
 describe("home product arranger layout", () => {
+  it("composes the actual catalogue without overlapping grouped product bounds", () => {
+    const items = resolveShowcaseItems(SEED_PRODUCTS);
+    expect(items.length).toBeGreaterThanOrEqual(19);
+    for (let a=0; a<items.length; a++) {
+      const first=items[a], firstSize=defaultChipSize(first.product);
+      for (let b=a+1; b<items.length; b++) {
+        const second=items[b], secondSize=defaultChipSize(second.product);
+        expect(Math.abs(first.bx-second.bx)>=(firstSize.w+secondSize.w)/2 || Math.abs(first.by-second.by)>=(firstSize.h+secondSize.h)/2).toBe(true);
+      }
+    }
+    const tops=items.filter(item=>item.product.category==='Water Tank' || item.className.includes('chip-pipe'));
+    expect(new Set(tops.map(item=>item.by+defaultChipSize(item.product).h/2))).toEqual(new Set([-26]));
+  });
+
+  it("sizes the trimmed silhouette without stretching its aspect ratio", () => {
+    for(const product of SEED_PRODUCTS) {
+      const image=SHOWCASE_IMAGES[product.image];
+      if(!image) continue;
+      const size=defaultChipSize(product);
+      expect(Math.abs(size.w/size.h-image.width/image.height)).toBeLessThan(.08);
+    }
+  });
+
+  it("auto-arranges only the chosen products and removes stale manual sizes", () => {
+    const selected=SEED_PRODUCTS.filter(product=>['water-tank','cpvc-coupler','cpvc-elbow-90'].includes(product.id));
+    const arranged=arrangeHeroChips(selected);
+    expect(arranged.map(chip=>chip.productId).sort()).toEqual(selected.map(p=>p.id).sort());
+    expect(arranged.every(chip=>chip.w===undefined && chip.h===undefined)).toBe(true);
+  });
+
+  it("upgrades the old shipped composition but preserves saved custom positions", () => {
+    const oldSlots: Array<[string,number,number]>=[['jagadamba water tank',-40,-160],['black tank',44,-150],['borewell',110,-130],['ug drainage',138,-110],['ns upvc',-116,-140],['cpvc pipe sdr',-156,-120],['cpvc elbow 90',-59,50],['cpvc union',-213,24]];
+    const chips=oldSlots.map(([name,bx,by])=>({productId:SEED_PRODUCTS.find(p=>p.name.toLowerCase().includes(name))!.id,bx,by,z:1}));
+    const actual=SEED_PRODUCTS.slice(0,8).map((p,index)=>({productId:p.id,bx:index*31,by:40,z:1}));
+    expect(resolveShowcaseItems(SEED_PRODUCTS,{version:1,imageBounds:'trimmed',chips:actual}).map(({productId,bx,by,z})=>({productId,bx,by,z}))).toEqual(actual);
+    expect(resolveShowcaseItems(SEED_PRODUCTS,{version:1,chips})[0].by).not.toBe(-160);
+  });
+
   it("uses the same default sizes for tanks, pipes, and fittings", () => {
     expect(defaultChipSize(products[0])).toEqual({ w: 122, h: 158 });
     expect(defaultChipSize(products[1])).toEqual({ w: 56, h: 150 });

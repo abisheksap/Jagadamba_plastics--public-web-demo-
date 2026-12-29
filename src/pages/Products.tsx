@@ -8,6 +8,7 @@ import { usePageMeta } from "../data/usePageMeta";
 import { priceSummary, rateCell, rateHeading } from "../data/pricing";
 import type { Product, ProductCategory, ProductGroupId, ProductVariant } from "../data/types";
 import { PRODUCT_CATEGORIES, PRODUCT_GROUPS, productGroupFor } from "../data/types";
+import { Product3DButton, ProductMedia } from "../components/Product3D";
 
 const ArrowIcon = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
@@ -202,7 +203,8 @@ export function ProductsPage() {
               {filtered.map((p) => {
                 const fp = fromPrice(p, showPrices);
                 return (
-                  <Link key={p.id} to={`/products/${p.id}`} className="p-card-future">
+                  <article key={p.id} className="p-card-future catalog-product-card">
+                  <Link to={`/products/${p.id}`} className="catalog-product-link">
                     <div className="p-media-future">
                       <img src={p.image} alt={p.name} loading="lazy" />
                     </div>
@@ -216,6 +218,8 @@ export function ProductsPage() {
                     </div>
                     <div className="p-link-future">View details {ArrowIcon}</div>
                   </Link>
+                  <Product3DButton product={p} />
+                  </article>
                 );
               })}
             </div>
@@ -299,9 +303,7 @@ export function ProductDetailPage() {
       <section className="section-pad" style={{ paddingTop: 70 }}>
         <div className="wrap">
           <div className="detail-grid">
-            <div className="detail-media-future">
-              <img src={product.image} alt={product.name} decoding="async" {...({ fetchpriority: "high" } as Record<string, string>)} />
-            </div>
+            <ProductMedia product={product} key={product.id} />
             <div className="detail-body">
               <div className="detail-meta">
                 <span>{group.label}</span>

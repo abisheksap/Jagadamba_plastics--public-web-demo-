@@ -145,7 +145,7 @@ export const SEED_PRODUCTS: Product[] = [
     category: "CPVC Fittings",
     tagline: "Join runs cleanly",
     description: "Plain coupler joining two equal CPVC pipe sizes with precision-molded sockets.",
-    image: "/images/products-v2/cpvc-coupler.png",
+    image: "/images/products-v2/cpvc-socket-coupler.png",
     specs: ["Uniform wall thickness", "Precision sockets"],
     variants: [
       { id: "v1", size: "15 \u00b7 1/2\"", price: 15.0, packing: "Packing: 1000 pcs" },

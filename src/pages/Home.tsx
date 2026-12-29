@@ -11,6 +11,7 @@ import { useSiteData } from "../data/SiteDataProvider";
 import { pickApproved } from "../data/backend";
 import type { Product } from "../data/types";
 import { PRODUCT_GROUPS } from "../data/types";
+import { Product3DFeature } from "../components/Product3D";
 
 // below-the-fold sections: their code and images load only when the visitor scrolls near them
 const ProcessJourney = lazy(() => import("../components/ProcessJourney").then((m) => ({ default: m.ProcessJourney })));
@@ -115,6 +116,7 @@ export default function Home() {
       <section className="ticker-wrap section-reveal">{isVisible("ticker") && <Ticker items={content.tickerItems} />}</section>
 
       {isVisible("featuredProducts") && <ProductExplorer />}
+      {isVisible("featuredProducts") && <Product3DFeature />}
 
       <section className="stats-future">{isVisible("stats") && (
         <div className="wrap">

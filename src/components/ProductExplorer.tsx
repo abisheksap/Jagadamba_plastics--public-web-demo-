@@ -6,6 +6,7 @@ import { useQuote } from "../data/QuoteProvider";
 import { priceSummary } from "../data/pricing";
 import { PRODUCT_GROUPS, productGroupFor } from "../data/types";
 import type { Product, ProductGroupId } from "../data/types";
+import { Product3DButton } from "./Product3D";
 
 const FILTERS = [{ id: "all", label: "All products" }, ...PRODUCT_GROUPS] as const;
 
@@ -102,6 +103,7 @@ export function ProductExplorer() {
                       {price && <strong>{price}</strong>}
                     </div>
                   </div>
+                  <Product3DButton product={product} />
                   <button
                     className={`explorer-add${selected ? " is-added" : ""}`}
                     type="button"

@@ -3,8 +3,9 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { adminCredential } from "../data/adminAuth";
 import { useAdminOps, useSiteData } from "../data/SiteDataProvider";
 import type { HeroChip, HeroChipLayout, Product } from "../data/types";
-import { SHOWCASE_STAGE, SHOWCASE_MOTION_BOUNDS, defaultChipSize, normalizeHeroChip, normalizeShowcaseMotion, resolveShowcaseItems } from "../components/showcaseLayout";
+import { SHOWCASE_STAGE, SHOWCASE_MOTION_BOUNDS, arrangeHeroChips, defaultChipSize, normalizeHeroChip, normalizeShowcaseMotion, resolveShowcaseItems } from "../components/showcaseLayout";
 import { ProductShowcase } from "../components/ProductShowcase";
+import { showcaseImageFor } from "../data/showcaseImages";
 
 interface WorkChip extends HeroChip {
   product: Product;
@@ -64,7 +65,7 @@ export default function AdminArranger() {
   }, []);
 
   const previewLayout = useMemo<HeroChipLayout>(() => ({
-    version: 1, motion, chips: chips.flatMap((chip) => {
+    version: 1, imageBounds: "trimmed", motion, chips: chips.flatMap((chip) => {
       const normalized = normalizeHeroChip(chip);
       return normalized ? [normalized] : [];
     }),
@@ -259,6 +260,7 @@ export default function AdminArranger() {
     try {
       const layout: HeroChipLayout = {
         version: 1,
+        imageBounds: "trimmed",
         chips: previewLayout.chips,
         motion,
         updatedBy: "admin",
@@ -305,6 +307,12 @@ export default function AdminArranger() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
+          <button className="admin-btn" disabled={busy || !chips.length} onClick={() => {
+            const arranged = arrangeHeroChips(chips.map(chip => chip.product));
+            const byId = new Map(chips.map(chip => [chip.productId, chip.product]));
+            mutate(() => arranged.map(chip => ({ ...chip, product: byId.get(chip.productId)! })));
+            setMsg("Products aligned by family. Review the live preview, then save your arrangement.");
+          }}>Auto arrange</button>
           <button className="admin-btn" onClick={() => setShowAdd((v) => !v)}>
             + Add product to group
           </button>
@@ -428,7 +436,7 @@ export default function AdminArranger() {
                 <span className="disc">
                   <img
                     className="arrange-product-image"
-                    src={c.product.image}
+                    src={showcaseImageFor(c.product)}
                     alt={c.product.name}
                     width={w}
                     height={h}

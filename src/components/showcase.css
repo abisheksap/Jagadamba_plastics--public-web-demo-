@@ -38,3 +38,15 @@
   .showcase-footer > span { max-width: 125px; font-size: 9px; line-height: 1.6; }
 }
 @media (prefers-reduced-motion: reduce) { :root .showcase-component *, :root .showcase-component *::before { animation: none !important; transition: none !important; } }
+
+/* Readable invitation and a clear control, on the same baseline as the portrait. */
+:root .showcase-footer { padding: 19px 23px; gap: 18px; }
+.showcase-footer .showcase-invitation { display: flex; align-items: center; gap: 11px; max-width: none; text-align: left; }
+.showcase-invitation > svg { color: #6489a5; flex: none; }
+.showcase-invitation strong { display: block; color: #28475f; font: 500 12px/1.5 var(--font-body); }
+.showcase-invitation small { display: block; margin-top: 3px; color: #647c8e; font: 10px/1.5 var(--font-body); }
+.showcase-footer button { flex: none; min-height: 46px; padding: 12px 15px; gap: 14px; background: #173d5b; color: #fff; border: 1px solid #173d5b; border-radius: 9px; }
+.showcase-footer button > span { font: 600 11px/1.4 var(--font-body); }
+.showcase-footer button:hover { background: #285a7d; border-color: #285a7d; }
+.showcase-footer button:focus-visible { outline: 3px solid #ae263a; outline-offset: 3px; }
+@media (max-width: 600px) { :root .showcase-footer { padding: 15px; gap: 12px; align-items: flex-start; flex-direction: column; } .showcase-invitation strong { font-size: 12px; } .showcase-invitation small { font-size: 10px; } .showcase-footer button { width: 100%; justify-content: space-between; } }
