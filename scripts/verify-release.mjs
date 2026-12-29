@@ -63,6 +63,10 @@ const vercel = existsSync("vercel.json") ? text("vercel.json") : "";
 const netlify = existsSync("netlify.toml") ? text("netlify.toml") : "";
 check(/Content-Security-Policy/.test(headersFile), "_headers carries a Content-Security-Policy");
 check(/Content-Security-Policy/.test(vercel) && /Content-Security-Policy/.test(netlify), "vercel.json and netlify.toml carry it too");
+for (const [host, config] of [["_headers", headersFile], ["Vercel", vercel], ["Netlify", netlify]]) {
+  const connectSources = (config.match(/connect-src ([^;]+);/)?.[1] ?? "").split(/\s+/);
+  check(connectSources.includes("blob:"), `${host} allows embedded 3D textures to load through blob URLs`);
+}
 const scriptSrc = (headersFile.match(/script-src ([^;]+);/) || [])[1] || "";
 check(scriptSrc.length > 0 && !/unsafe-inline|unsafe-eval/.test(scriptSrc), `script-src is strict (${scriptSrc.trim()})`);
 const scriptTags = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
