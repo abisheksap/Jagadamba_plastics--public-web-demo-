@@ -1,3 +1,4 @@
+import { ProductImage } from "../components/ProductImage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { EnquiryForm } from "../components/EnquiryForm";
@@ -162,7 +163,7 @@ export function ProductsPage() {
                 >
                   {groupProduct && (
                     <span className="catalog-family-image" aria-hidden="true">
-                      <img src={groupProduct.image} alt="" loading="lazy" />
+                      <ProductImage src={groupProduct.image} alt="" loading="lazy" />
                     </span>
                   )}
                   <span className="catalog-family-eyebrow">{group.eyebrow}</span>
@@ -206,7 +207,7 @@ export function ProductsPage() {
                   <article key={p.id} className="p-card-future catalog-product-card">
                   <Link to={`/products/${p.id}`} className="catalog-product-link">
                     <div className="p-media-future">
-                      <img src={p.image} alt={p.name} loading="lazy" />
+                      <ProductImage src={p.image} alt={p.name} loading="lazy" />
                     </div>
                     <h3>{p.name}</h3>
                     <div className="tagline">{p.tagline}</div>
@@ -303,7 +304,7 @@ export function ProductDetailPage() {
       <section className="section-pad" style={{ paddingTop: 70 }}>
         <div className="wrap">
           <div className="detail-grid">
-            <ProductMedia product={product} key={product.id} />
+            <ProductMedia product={product} key={product.id} priority />
             <div className="detail-body">
               <div className="detail-meta">
                 <span>{group.label}</span>
@@ -407,7 +408,7 @@ export function ProductDetailPage() {
                 {related.map((p) => (
                   <Link key={p.id} to={`/products/${p.id}`} className="p-card-future">
                     <div className="p-media-future">
-                      <img src={p.image} alt={p.name} loading="lazy" />
+                      <ProductImage src={p.image} alt={p.name} loading="lazy" />
                     </div>
                     <h3>{p.name}</h3>
                     <div className="tagline">{p.tagline}</div>

@@ -15,6 +15,8 @@
 }
 :root[data-theme="heritage-cream"] body { background: #f5f8fb; }
 :root { --sx-max: 1380px; }
+:root .scroll-progress { width: 100%; transform: scaleX(0); transform-origin: left; transition: transform .1s linear; }
+:root.reveal-ready [data-reveal] { transition-duration: .45s; }
 :root .sx-strip { background: #0c233b; }
 :root .sx-bar { background: rgba(var(--panel-rgb),.95); }
 :root .sx-bar { border-bottom-color: var(--line); }

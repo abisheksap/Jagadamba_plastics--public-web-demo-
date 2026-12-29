@@ -1,3 +1,4 @@
+import { ProductImage } from "./ProductImage";
 import { useEffect, useId, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -153,7 +154,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     <div className="model-canvas" ref={host} hidden={status==='error'} />
     {status==='loading' && <div className="model-loading" role="status"><span className="model-spinner" />Opening 3D view…</div>}
     {status==='error' && <div className="model-unavailable" role="status">
-      <img src={image} alt={name} /><p>3D couldn’t load on this device. You can still explore the product photo.</p>
+      <ProductImage src={image} alt={name} /><p>3D couldn’t load on this device. You can still explore the product photo.</p>
       <button type="button" onClick={()=>setAttempt(value=>value+1)}>Try 3D again</button>
     </div>}
     <div className="model-tools" aria-label="3D view controls">

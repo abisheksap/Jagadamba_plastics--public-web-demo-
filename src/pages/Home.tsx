@@ -1,3 +1,4 @@
+import { ProductImage } from "../components/ProductImage";
 import { lazy } from "react";
 import { Link } from "react-router-dom";
 import { ProductShowcase } from "../components/ProductShowcase";
@@ -105,7 +106,7 @@ export default function Home() {
             const product = products.find((item) => group.categories.includes(item.category));
             const count = products.filter((item) => group.categories.includes(item.category)).length;
             return <Link key={group.id} to={`/products?group=${group.id}`} className="home-family-link">
-              {product && <img src={product.image} alt="" width="68" height="68" loading="lazy" />}
+              {product && <ProductImage src={product.image} alt="" width="68" height="68" loading="lazy" />}
               <span className="home-family-name"><strong>{group.label}</strong><small>{count} products · {group.eyebrow}</small></span>
               <DirectionArrow diagonal />
             </Link>;
@@ -115,8 +116,8 @@ export default function Home() {
 
       <section className="ticker-wrap section-reveal">{isVisible("ticker") && <Ticker items={content.tickerItems} />}</section>
 
-      {isVisible("featuredProducts") && <ProductExplorer />}
       {isVisible("featuredProducts") && <Product3DFeature />}
+      {isVisible("featuredProducts") && <ProductExplorer />}
 
       <section className="stats-future">{isVisible("stats") && (
         <div className="wrap">
@@ -157,7 +158,7 @@ export default function Home() {
                   <figcaption>
                     <span className="leader-avatar" aria-hidden="true">
                       {leader.image
-                        ? <img loading="lazy" decoding="async" src={leader.image} alt="" />
+                        ? <ProductImage loading="lazy" decoding="async" src={leader.image} alt="" />
                         : leader.initials}
                     </span>
                     <span className="leader-meta">
@@ -230,7 +231,7 @@ export default function Home() {
               className="g-tile-future"
               style={{ transition: "transform 0.5s var(--ease), border-color 0.3s ease, box-shadow 0.4s ease" }}
             >
-              <img
+              <ProductImage
                 src={g.image}
                 alt={g.title}
                 loading="lazy"

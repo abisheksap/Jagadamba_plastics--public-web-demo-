@@ -65,7 +65,7 @@ export default function AdminArranger() {
   }, []);
 
   const previewLayout = useMemo<HeroChipLayout>(() => ({
-    version: 1, imageBounds: "trimmed", motion, chips: chips.flatMap((chip) => {
+    version: 1, imageBounds: "trimmed", composition: "family-arc", motion, chips: chips.flatMap((chip) => {
       const normalized = normalizeHeroChip(chip);
       return normalized ? [normalized] : [];
     }),
@@ -261,6 +261,7 @@ export default function AdminArranger() {
       const layout: HeroChipLayout = {
         version: 1,
         imageBounds: "trimmed",
+        composition: "family-arc",
         chips: previewLayout.chips,
         motion,
         updatedBy: "admin",
@@ -311,8 +312,8 @@ export default function AdminArranger() {
             const arranged = arrangeHeroChips(chips.map(chip => chip.product));
             const byId = new Map(chips.map(chip => [chip.productId, chip.product]));
             mutate(() => arranged.map(chip => ({ ...chip, product: byId.get(chip.productId)! })));
-            setMsg("Products aligned by family. Review the live preview, then save your arrangement.");
-          }}>Auto arrange</button>
+            setMsg("Family portrait arranged in curved rows. Review the live preview, then save your arrangement.");
+          }}>Arrange family portrait</button>
           <button className="admin-btn" onClick={() => setShowAdd((v) => !v)}>
             + Add product to group
           </button>

@@ -2,8 +2,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PILOT_MODEL_IDS, productModelFor } from '../src/data/productModels';
 import { productImageFor } from '../src/data/productImages';
+import { SEED_PRODUCTS } from '../src/data/seedCatalog';
 
 describe('shipped product models',()=>{
+  it('finds the same three models after Convex assigns database IDs',()=>{
+    const hosted=SEED_PRODUCTS.map((product,index)=>({...product,id:'database-id-'+index}));
+    const supported=hosted.filter(product=>productModelFor(product));
+    expect(supported.map(product=>product.name).sort()).toEqual(['CPVC Coupler','CPVC Elbow 90','Jagadamba Water Tank']);
+    expect(productModelFor({id:'db-reducer',name:'CPVC Reducer (Coupler)',category:'CPVC Fittings'})).toBeUndefined();
+    expect(productModelFor({id:'db-pvc',name:'CPVC Coupler',category:'PVC Fittings'})).toBeUndefined();
+  });
   it('offers 3D only for products with self-contained GLB meshes',()=>{
     expect(productModelFor({id:'unmodelled-product'})).toBeUndefined();
     for(const id of PILOT_MODEL_IDS) {
@@ -28,5 +36,6 @@ describe('shipped product models',()=>{
   it('corrects the legacy elbow photo for the socket coupler, preserving uploaded photos',()=>{
     expect(productImageFor({id:'cpvc-coupler',image:'/images/products-v2/cpvc-coupler.png'})).toBe('/images/products-v2/cpvc-socket-coupler.png');
     expect(productImageFor({id:'cpvc-coupler',image:'https://example.com/uploaded.png'})).toBe('https://example.com/uploaded.png');
+    expect(productImageFor({id:'database-id',name:'CPVC Coupler',category:'CPVC Fittings',image:'/images/products-v2/cpvc-coupler.png'})).toBe('/images/products-v2/cpvc-socket-coupler.png');
   });
 });

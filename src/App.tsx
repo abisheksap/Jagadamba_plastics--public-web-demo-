@@ -10,16 +10,18 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PageLoader, useIdle } from "./components/Lazy";
 import { ScrollReveal } from "./components/ScrollReveal";
 import Home from "./pages/Home";
+import { loadAbout, loadProducts, loadGallery, loadReviews, loadContact } from './data/publicPages';
+import { RoutePrefetch } from './components/RoutePrefetch';
 
 // Everything except the home page (the first thing most visitors see) loads on demand.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
 const CompanyAssistant = lazy(() => import("./components/CompanyAssistant").then((m) => ({ default: m.CompanyAssistant })));
-const About = lazy(() => import("./pages/About"));
-const ProductsPage = lazy(() => import("./pages/Products").then((m) => ({ default: m.ProductsPage })));
-const ProductDetailPage = lazy(() => import("./pages/Products").then((m) => ({ default: m.ProductDetailPage })));
-const Gallery = lazy(() => import("./pages/Gallery"));
-const Reviews = lazy(() => import("./pages/Reviews"));
-const Contact = lazy(() => import("./pages/Contact"));
+const About = lazy(loadAbout);
+const ProductsPage = lazy(() => loadProducts().then((m) => ({ default: m.ProductsPage })));
+const ProductDetailPage = lazy(() => loadProducts().then((m) => ({ default: m.ProductDetailPage })));
+const Gallery = lazy(loadGallery);
+const Reviews = lazy(loadReviews);
+const Contact = lazy(loadContact);
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function ThemeRoot() {
@@ -54,6 +56,7 @@ function Chrome({ children }: { children: React.ReactNode }) {
     <DataGate>
       <a className="skip-link" href="#main">Skip to content</a>
       <ScrollTrack />
+      <RoutePrefetch />
       <SiteHeader />
       <main id="main" tabIndex={-1}>{children}</main>
       <Footer settings={settings} />
@@ -99,7 +102,7 @@ export default function App() {
     <SiteDataProvider>
       <QuoteProvider>
       <ThemeRoot />
-      <BrowserRouter>
+      <BrowserRouter future={{v7_startTransition:true}}>
         <Routes>
           <Route
             path="/auth/admin-services/admin/*"

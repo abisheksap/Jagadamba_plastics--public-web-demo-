@@ -126,7 +126,7 @@ export function defaultChipSize(product: Product, className = productChipClass(p
   return { w: 76, h: 76 };
 }
 
-/** A composed family portrait with shared baselines and evenly spaced fittings. */
+/** Standing products behind two curved, seated rows, like a family photograph. */
 export function arrangeHeroChips(products: Product[]): HeroChip[] {
   const tanks = products.filter(p => p.category === "Water Tank");
   const pipes = products.filter(p => ["HDPE Pipe", "PVC Pipe", "CPVC Pipe"].includes(p.category));
@@ -134,22 +134,46 @@ export function arrangeHeroChips(products: Product[]): HeroChip[] {
   const result: HeroChip[] = [];
   tanks.forEach((product,index) => {
     const size = defaultChipSize(product);
-    result.push({ productId: product.id, bx: (index-(tanks.length-1)/2)*154, by: -26-size.h/2, z: 2 });
+    result.push({ productId: product.id, bx: (index-(tanks.length-1)/2)*144, by: -4-size.h/2, z: 2 });
   });
   const leftCount = Math.ceil(pipes.length/2);
   pipes.forEach((product,index) => {
     const left = index < leftCount;
     const slot = left ? index : index-leftCount;
     const size = defaultChipSize(product);
-    result.push({ productId: product.id, bx: (left ? -1 : 1)*(192+slot*94), by: -26-size.h/2, z: 1 });
+    const perSide = left ? leftCount : pipes.length-leftCount;
+    const depth = slot/Math.max(1,perSide-1);
+    const x = tanks.length ? (left ? -1 : 1)*(tanks.length*72+32+slot*70) : (index-(pipes.length-1)/2)*78;
+    result.push({ productId: product.id, bx: x, by: 8+54*depth*depth-size.h/2, z: 1 });
   });
-  const columns = Math.min(7,Math.max(1,Math.ceil(fittings.length/2)));
-  fittings.forEach((product,index) => {
-    const row = Math.floor(index/columns), count = Math.min(columns,fittings.length-row*columns);
-    const size = defaultChipSize(product);
-    result.push({ productId: product.id, bx: ((index%columns)-(count-1)/2)*108, by: 76+row*106-size.h/2, z: 3 });
-  });
+  const rows = Math.ceil(fittings.length/7);
+  let offset = 0;
+  for(let row=0; row<rows; row++) {
+    const count = row===0 ? fittings.length-(rows-1)*7 : 7;
+    const halfWidth = Math.min((count-1)*53,230+row*80);
+    for(let index=0; index<count; index++) {
+      const product=fittings[offset++], size=defaultChipSize(product);
+      const seat=count===1 ? 0 : index/(count-1)*2-1;
+      const arc=Math.sqrt(Math.max(0,1-seat*seat));
+      result.push({ productId:product.id, bx:round(seat*halfWidth), by:round(42+row*66+(59+row*29)*arc-size.h/2), z:3+row });
+    }
+  }
   return result;
+}
+
+/** Recognize the previous automatic rows so only untouched arrangements migrate. */
+function previousRowPortrait(products: Product[]): HeroChip[] {
+  const tanks=products.filter(p=>p.category==='Water Tank');
+  const pipes=products.filter(p=>['HDPE Pipe','PVC Pipe','CPVC Pipe'].includes(p.category));
+  const fittings=products.filter(p=>!tanks.includes(p)&&!pipes.includes(p));
+  const columns=Math.min(7,Math.max(1,Math.ceil(fittings.length/2))), leftCount=Math.ceil(pipes.length/2);
+  return products.map(product=>{
+    const size=defaultChipSize(product), tank=tanks.indexOf(product), pipe=pipes.indexOf(product), fitting=fittings.indexOf(product);
+    if(tank>=0) return {productId:product.id,bx:(tank-(tanks.length-1)/2)*154,by:-26-size.h/2,z:2};
+    if(pipe>=0) return {productId:product.id,bx:(pipe<leftCount?-1:1)*(192+(pipe<leftCount?pipe:pipe-leftCount)*94),by:-26-size.h/2,z:1};
+    const row=Math.floor(fitting/columns), count=Math.min(columns,fittings.length-row*columns);
+    return {productId:product.id,bx:((fitting%columns)-(count-1)/2)*108,by:76+row*106-size.h/2,z:3};
+  });
 }
 
 export function buildDefaultHeroChips(products: Product[]): HeroChip[] {
@@ -178,6 +202,11 @@ export function buildDefaultHeroChips(products: Product[]): HeroChip[] {
 export function resolveShowcaseItems(products: Product[], layout?: HeroChipLayout): ShowcaseItem[] {
   let source = layout === undefined ? buildDefaultHeroChips(products) : layout.chips;
   const byId = new Map(products.map((product) => [product.id, product]));
+  if(layout && layout.composition!=='family-arc' && source.length>=3) {
+    const selected=source.flatMap(chip=>{const product=byId.get(chip.productId);return product?[product]:[];});
+    const previous=new Map(previousRowPortrait(selected).map(chip=>[chip.productId,chip]));
+    if(source.every(chip=>{const old=previous.get(chip.productId);return old && chip.w===undefined && chip.h===undefined && chip.z===old.z && Math.abs(chip.bx-old.bx)<.1 && Math.abs(chip.by-old.by)<.1;})) source=arrangeHeroChips(selected);
+  }
   // Upgrade the shipped legacy portrait, including saved subsets, without moving custom layouts.
   if (layout && layout.imageBounds !== "trimmed" && source.length >= 8) {
     const legacy = source.filter(chip => {

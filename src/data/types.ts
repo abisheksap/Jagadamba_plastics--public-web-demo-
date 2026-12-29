@@ -341,6 +341,7 @@ export interface HeroChipMotion {
 export interface HeroChipLayout {
   version: 1;
   imageBounds?: "trimmed";
+  composition?: "family-arc";
   chips: HeroChip[];
   motion?: HeroChipMotion;
   updatedAt?: number;

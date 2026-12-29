@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { PILOT_MODEL_IDS, productModelFor } from '../data/productModels';
 import { useSiteData } from '../data/SiteDataProvider';
 import type { Product } from '../data/types';
+import { ProductImage } from './ProductImage';
 import './product3d.css';
 
 const ModelCanvas = lazy(() => import('./ProductModelCanvas'));
@@ -59,7 +60,7 @@ export function Product3DButton({ product }: { product: Product }) {
   </>;
 }
 
-export function ProductMedia({ product }: { product: Product }) {
+export function ProductMedia({ product, priority=false }: { product: Product; priority?: boolean }) {
   const [view,setView]=useState<'photo'|'model'>('photo');
   const model=productModelFor(product);
   return <div className={'product-media-studio'+(view==='model'?' is-model':'')}>
@@ -67,20 +68,23 @@ export function ProductMedia({ product }: { product: Product }) {
       <button type="button" aria-pressed={view==='photo'} onClick={()=>setView('photo')}>Photo</button>
       <button type="button" aria-pressed={view==='model'} onClick={()=>setView('model')}>3D view</button>
     </div></div>}
-    <div className="product-media-content">{view==='model' && model ? <Viewer product={product}/> : <img className="product-studio-photo" src={product.image} alt={product.name} decoding="async"/>}</div>
+    <div className="product-media-content">{view==='model' && model ? <Viewer product={product}/> : <>
+      <ProductImage className="product-studio-photo" src={product.image} alt={product.name} loading={priority?'eager':'lazy'} fetchPriority={priority?'high':'auto'}/>
+      {model && <button type="button" className="model-photo-cta" onClick={()=>setView('model')}><CubeIcon/>View in 3D<span aria-hidden="true">↗</span></button>}
+    </>}</div>
     {model && <p className="model-note">{view==='model'?modelNote:'Choose 3D view to rotate and inspect this product.'}</p>}
   </div>;
 }
 
 export function Product3DFeature() {
   const {products}=useSiteData();
-  const available=PILOT_MODEL_IDS.flatMap(id=>{ const p=products.find(item=>item.id===id); return p?[p]:[]; });
+  const available=PILOT_MODEL_IDS.flatMap(id=>{ const model=productModelFor({id}); const p=products.find(item=>productModelFor(item)===model); return p?[p]:[]; });
   const [selected,setSelected]=useState(PILOT_MODEL_IDS[0]);
   const product=available.find(item=>item.id===selected)??available[0];
   if(!product) return null;
-  return <section className="product-3d-feature" aria-labelledby="product-3d-title"><div className="wrap product-3d-feature-grid">
-    <div className="product-3d-feature-copy"><h2 id="product-3d-title">See every side.</h2><p>A closer look at the products you build with. Choose a product, then open its 3D view to turn it around.</p>
-      <div className="model-product-picker" role="group" aria-label="Choose a product to explore">{available.map(item=><button type="button" key={item.id} aria-pressed={product.id===item.id} onClick={()=>setSelected(item.id)}><img src={item.image} alt="" loading="lazy"/><span>{productModelFor(item)?.label}</span><span aria-hidden="true">↗</span></button>)}</div>
+  return <section id="product-3d" className="product-3d-feature" aria-labelledby="product-3d-title"><div className="wrap product-3d-feature-grid">
+    <div className="product-3d-feature-copy"><span className="model-feature-label"><CubeIcon/>Interactive product studio</span><h2 id="product-3d-title">Real products.<br/>A new perspective.</h2><p>Meet three of our products in 3D. Choose a real product photo, then tap <strong>View in 3D</strong> to rotate, zoom and take a closer look.</p>
+      <div className="model-product-picker" role="group" aria-label="Choose a product to explore">{available.map(item=><button type="button" key={item.id} aria-pressed={product.id===item.id} onClick={()=>setSelected(item.id)}><ProductImage src={item.image} alt=""/><span>{productModelFor(item)?.label}</span><span aria-hidden="true">↗</span></button>)}</div>
       <Link className="model-detail-link" to={'/products/'+product.id}>View sizes & specifications <span aria-hidden="true">↗</span></Link>
     </div><ProductMedia product={product} key={product.id}/>
   </div></section>;

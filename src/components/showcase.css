@@ -49,4 +49,13 @@
 .showcase-footer button > span { font: 600 11px/1.4 var(--font-body); }
 .showcase-footer button:hover { background: #285a7d; border-color: #285a7d; }
 .showcase-footer button:focus-visible { outline: 3px solid #ae263a; outline-offset: 3px; }
+.showcase-footer { flex-wrap: wrap; }
+.showcase-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.showcase-footer .product-3d-trigger { gap: 7px; color: #173d5b; background: #e7f0f7; border-color: #c8dae8; font: 600 11px var(--font-body); }
+.showcase-footer .product-3d-trigger:hover { background: #d4e6f3; border-color: #8cb0ca; }
+:root .showcase-viewport .showcase-pool { top: 69%; height: 24%; width: 86%; opacity: .7; }
+:root .showcase-pool .ripple { display: none; }
+:root .showcase-pool .glow { background: radial-gradient(ellipse,#a7c3d64d,transparent 67%); }
+.showcase-component.is-engaged .showcase-pool { opacity: .2; }
 @media (max-width: 600px) { :root .showcase-footer { padding: 15px; gap: 12px; align-items: flex-start; flex-direction: column; } .showcase-invitation strong { font-size: 12px; } .showcase-invitation small { font-size: 10px; } .showcase-footer button { width: 100%; justify-content: space-between; } }
+@media (max-width: 600px) { .showcase-actions { width: 100%; margin: 0; } .showcase-actions > button { flex: 1; width: auto; justify-content: center; padding-inline: 10px; } .showcase-actions > .product-3d-trigger { flex: 0 0 auto; } }

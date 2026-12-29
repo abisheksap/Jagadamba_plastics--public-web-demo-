@@ -1,3 +1,4 @@
+import { ProductImage } from "./ProductImage";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 
@@ -53,7 +54,7 @@ export function ServeSection({ heading, text, showStoryLink = true }: { heading:
               aria-label={`View ${a.title} products`}
             />
             <span className="serve-icon">
-              <img src={a.image} alt="" loading="lazy" decoding="async" />
+              <ProductImage src={a.image} alt="" loading="lazy" decoding="async" />
             </span>
             <div className="serve-copy">
               <h3>{a.title}</h3>

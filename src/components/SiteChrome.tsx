@@ -1,3 +1,4 @@
+import { ProductImage } from "./ProductImage";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSiteData } from "../data/SiteDataProvider";
@@ -29,10 +30,10 @@ function LogoMark({ size = 40, lazy = false }: { size?: number; lazy?: boolean }
   const attrs = { loading: lazy ? ("lazy" as const) : ("eager" as const), decoding: "async" as const };
   return (
     <span className="logo-mark" style={{ ["--lm" as string]: `${size}px` }} aria-hidden="true">
-      <img className="lm-ring" {...attrs} src="/images/loader/ring.png" alt="" width={489} height={561} />
-      <img className="lm-letters" {...attrs} src="/images/loader/letters.png" alt="" width={489} height={561} />
+      <ProductImage className="lm-ring" {...attrs} src="/images/loader/ring.png" alt="" width={489} height={561} />
+      <ProductImage className="lm-letters" {...attrs} src="/images/loader/letters.png" alt="" width={489} height={561} />
       <span className="lm-glow" />
-      <img className="lm-flame" {...attrs} src="/images/loader/flame.png" alt="" width={489} height={561} />
+      <ProductImage className="lm-flame" {...attrs} src="/images/loader/flame.png" alt="" width={489} height={561} />
     </span>
   );
 }
@@ -48,8 +49,7 @@ export function ScrollTrack() {
       const docH = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = docH > 0 ? Math.min(1, Math.max(0, y / docH)) : 0;
       header?.classList.toggle("is-scrolled", y > 24);
-      if (progress) progress.style.width = `${ratio * 100}%`;
-      document.documentElement.style.setProperty("--scroll-ratio", `${ratio}`);
+      if (progress) progress.style.transform = `scaleX(${ratio})`;
       ticking = false;
     };
     const onScrollRequest = () => {
@@ -219,7 +219,7 @@ export function SiteHeader() {
                   <div className="sx-flyout-kicker">Shop by system</div>
                   {PRODUCT_GROUPS.map((group) => (
                     <Link key={group.id} to={`/products?group=${group.id}`} className={`sx-flyout-item sx-flyout-${group.accent}`}>
-                      <span className="sx-flyout-thumb" aria-hidden="true">{groupImage(group.id) && <img src={groupImage(group.id)} alt="" width={56} height={56} loading="lazy" />}</span>
+                      <span className="sx-flyout-thumb" aria-hidden="true">{groupImage(group.id) && <ProductImage src={groupImage(group.id)} alt="" width={56} height={56} loading="lazy" />}</span>
                       <span className="sx-flyout-text"><b>{group.label}</b><small>{group.description}</small></span>
                       <ArrowUpRight size={15} />
                     </Link>
@@ -271,7 +271,7 @@ export function SiteHeader() {
               {searchResults.map((p) => (
                 <li key={p.id}>
                   <Link to={`/products/${p.id}`} className="sx-search-item">
-                    <img src={p.image} alt="" width={44} height={44} loading="lazy" decoding="async" />
+                    <ProductImage src={p.image} alt="" width={44} height={44} loading="lazy" decoding="async" />
                     <span><b>{p.name}</b><small>{p.category}</small></span>
                     <ArrowUpRight size={14} />
                   </Link>
@@ -302,7 +302,7 @@ export function SiteHeader() {
         <div className="sx-drawer-groups">
           {PRODUCT_GROUPS.map((group) => (
             <Link key={group.id} to={`/products?group=${group.id}`} className={`sx-drawer-group sx-flyout-${group.accent}`}>
-              <span className="sx-drawer-thumb" aria-hidden="true">{groupImage(group.id) && <img src={groupImage(group.id)} alt="" width={56} height={56} loading="lazy" />}</span>
+              <span className="sx-drawer-thumb" aria-hidden="true">{groupImage(group.id) && <ProductImage src={groupImage(group.id)} alt="" width={56} height={56} loading="lazy" />}</span>
               <b>{group.label}</b><small>{group.eyebrow}</small>
             </Link>
           ))}

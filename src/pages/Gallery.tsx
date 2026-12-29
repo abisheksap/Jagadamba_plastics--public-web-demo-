@@ -1,3 +1,4 @@
+import { ProductImage } from "../components/ProductImage";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { GalleryLightbox } from "../components/GalleryLightbox";
@@ -63,19 +64,19 @@ export default function Gallery() {
               const image = (g.videoUrl && youtubeThumbnailUrl(g.videoUrl)) || g.image;
               return embedUrl ? (
                 <button key={g.id} className="g-tile-future g-video-tile" onClick={() => setVideo(g)} style={{ padding: 0 }}>
-                  <img src={image} alt={g.title} loading="lazy" /><div className="g-shade" />
+                  <ProductImage src={image} alt={g.title} loading="lazy" /><div className="g-shade" />
                   <svg className="g-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z" /></svg>
                   <span className="g-video-duration">PLAY VIDEO</span><span className="g-label">{g.title.toUpperCase()}</span>
                 </button>
               ) : g.videoUrl ? (
                 <a key={g.id} href={g.videoUrl} target="_blank" rel="noreferrer" className="g-tile-future g-video-tile">
-                  <img src={image} alt={g.title} loading="lazy" /><div className="g-shade" />
+                  <ProductImage src={image} alt={g.title} loading="lazy" /><div className="g-shade" />
                   <svg className="g-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z" /></svg>
                   <span className="g-video-duration">YOUTUBE</span><span className="g-label">{g.title.toUpperCase()}</span>
                 </a>
               ) : (
                 <button key={g.id} className="g-tile-future" onClick={() => setLightbox(visibleGallery.filter((item) => !item.videoUrl).findIndex((item) => item.id === g.id))} style={{ padding: 0 }}>
-                  <img src={g.image} alt={g.title} loading="lazy" /><div className="g-shade" /><span className="g-label">{g.title.toUpperCase()}</span>
+                  <ProductImage src={g.image} alt={g.title} loading="lazy" /><div className="g-shade" /><span className="g-label">{g.title.toUpperCase()}</span>
                 </button>
               );
             })}

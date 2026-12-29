@@ -24,8 +24,8 @@ const BLOCKS = [
   "main .dealer-results > *",
 ].join(",");
 
-const STAGGER_MAX = 6;
-const STAGGER_MS = 70;
+const STAGGER_MAX = 3;
+const STAGGER_MS = 45;
 
 export function ScrollReveal() {
   const { pathname } = useLocation();
@@ -56,7 +56,7 @@ export function ScrollReveal() {
       (entries) => {
         for (const entry of entries) if (entry.isIntersecting) reveal(entry.target as HTMLElement);
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+      { rootMargin: "120px 0px", threshold: 0.01 },
     );
 
     // The observer never fires for elements that are jumped over completely, so sweep them up.

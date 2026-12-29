@@ -20,13 +20,14 @@ function isExternalImage(path: string): boolean {
  * local paths (including removed JPGs and `/public/...` values) are normalized to
  * shipped PNG assets, with the generated catalog image as the final safe fallback.
  */
-export function productImageFor(product: Pick<Product, "id" | "image">): string {
+export function productImageFor(product: Pick<Product, "id" | "image"> & Partial<Pick<Product, "name" | "category">>): string {
   const source = product.image?.trim() ?? "";
   if (!source || isExternalImage(source)) return source || SEED_IMAGES.get(product.id) || "";
 
   const normalized = normalizeShippedPath(source.split("?")[0]);
   // The earlier catalogue mapped this product to a brass elbow photograph.
-  if (product.id === "cpvc-coupler" && ["/images/products-v2/cpvc-coupler.png", "/images/orbit/cpvc-coupler.png"].includes(normalized)) {
+  const coupler=product.id==='cpvc-coupler' || (product.name?.trim().toLowerCase()==='cpvc coupler' && product.category==='CPVC Fittings');
+  if (coupler && ["/images/products-v2/cpvc-coupler.png", "/images/orbit/cpvc-coupler.png"].includes(normalized)) {
     return "/images/products-v2/cpvc-socket-coupler.png";
   }
   if (SHIPPED_IMAGES.has(normalized)) return normalized;

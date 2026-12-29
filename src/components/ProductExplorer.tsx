@@ -1,3 +1,4 @@
+import { ProductImage } from "./ProductImage";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
@@ -92,7 +93,7 @@ export function ProductExplorer() {
                 <article className="explorer-product" key={product.id} style={{ animationDelay: `${index * 65}ms` }}>
                   <Link className="explorer-media" to={`/products/${product.id}`} aria-label={`View ${product.name}`}>
                     <span className="explorer-category">{product.category}</span>
-                    <img src={product.image} alt={product.name} loading="lazy" decoding="async" width="320" height="260" />
+                    <ProductImage src={product.image} alt={product.name} loading="lazy" decoding="async" width="320" height="260" />
                     <span className="explorer-image-arrow"><DirectionArrow diagonal /></span>
                   </Link>
                   <div className="explorer-product-info">

@@ -1,3 +1,4 @@
+import { ProductImage } from "./ProductImage";
 /** Futuristic shared UI pieces: ticker, count-up stat cards, product atlas, pipeline band. */
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -14,6 +15,22 @@ function sentenceCase(text: string): string {
 
 const FALLBACK_TICKER_ITEMS = DEFAULT_CONTENT.tickerItems ?? [];
 
+function useViewportActivity<T extends HTMLElement>() {
+  const ref=useRef<T>(null);
+  const [active,setActive]=useState(false);
+  useEffect(()=>{
+    const element=ref.current;
+    if(!element) return;
+    let inView=false;
+    const update=()=>setActive(inView && !document.hidden);
+    const observer=new IntersectionObserver(entries=>{inView=entries.some(entry=>entry.isIntersecting);update();},{rootMargin:'80px'});
+    observer.observe(element);
+    document.addEventListener('visibilitychange',update);
+    return ()=>{observer.disconnect();document.removeEventListener('visibilitychange',update);};
+  },[]);
+  return [ref,active] as const;
+}
+
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   useEffect(() => {
@@ -27,13 +44,14 @@ function usePrefersReducedMotion() {
 }
 
 export function Ticker({ items = FALLBACK_TICKER_ITEMS }: { items?: SiteTickerItem[] }) {
+  const [tickerRef,inView]=useViewportActivity<HTMLDivElement>();
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
   const safeItems = items.length ? items : FALLBACK_TICKER_ITEMS;
   const doubled = [...safeItems, ...safeItems];
-  const motionPaused = paused || reducedMotion;
+  const motionPaused = paused || reducedMotion || !inView;
   return (
-    <div className={`ticker${motionPaused ? " is-paused" : ""}`} role="region" aria-label="Company highlights">
+    <div ref={tickerRef} className={`ticker${motionPaused ? " is-paused" : ""}`} role="region" aria-label="Company highlights">
       <div className="ticker-track" role="list">
         {doubled.map((item, i) => (
           <span key={`${item.label}-${item.highlight}-${i}`} className="ticker-item" role="listitem" aria-hidden={i >= safeItems.length}>
@@ -178,7 +196,7 @@ export function ProductPulse({ products }: { products: Product[] }) {
               <span className="atlas-ring atlas-ring-b" />
               {group.items.slice(0, 3).map((product, index) => (
                 <span key={product.id} className={`atlas-product atlas-product-${index + 1}`}>
-                  <img src={product.image} alt="" loading="lazy" />
+                  <ProductImage src={product.image} alt="" loading="lazy" />
                 </span>
               ))}
             </div>
@@ -200,6 +218,7 @@ function flowCategoryLabel(product: Product): string {
 
 /* ---------- pipeline flow band ---------- */
 export function BrandStory({ products = [], brandLabel = DEFAULT_CONTENT.brandStoryLabel ?? "JAGADAMBA" }: { products?: Product[]; brandLabel?: string }) {
+  const [storyRef,inView]=useViewportActivity<HTMLElement>();
   const stories = [
     { kicker: "OUR WORLD", title: "Water moves differently in every place.", copy: "From a family kitchen tap to a district borewell, Nepal's builders need systems that are practical, repairable and ready for real working conditions.", image: "/images/products-v2/borewell-casing-pipe.png", tag: "BUILT FOR NEPAL" },
     { kicker: "OUR STANDARD", title: "Every joint has to earn trust.", copy: "Dimensions, pressure checks and material consistency are checked before a batch leaves our Bharatpur line — because a small detail protects a whole network.", image: "/images/products-v2/cpvc-elbow-90.png", tag: "QUALITY YOU CAN SEE" },
@@ -211,18 +230,18 @@ export function BrandStory({ products = [], brandLabel = DEFAULT_CONTENT.brandSt
   const [interacting, setInteracting] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
-    if (paused || interacting || reducedMotion) return;
+    if (paused || interacting || reducedMotion || !inView) return;
     const timer = window.setInterval(() => setActive((current) => (current + 1) % stories.length), 5200);
     return () => window.clearInterval(timer);
-  }, [paused, interacting, reducedMotion, stories.length]);
+  }, [paused, interacting, reducedMotion, stories.length, inView]);
   const story = stories[active];
   const supporting = products.filter((product) => ["PVC Fittings", "CPVC Fittings", "Water Tank"].includes(product.category)).slice(0, 3);
-  return <section className="brand-story" aria-label="Our world, standard, craft and reach" onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false); }}>
+  return <section ref={storyRef} className="brand-story" aria-label="Our world, standard, craft and reach" onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false); }}>
     <div className="wrap brand-story-grid">
       <div className="brand-story-copy"><div className="kicker-future">{sentenceCase(story.kicker)}</div><h2>{story.title}</h2><p>{story.copy}</p><div className="brand-story-controls"><div className="brand-story-dots">{stories.map((item, i) => <button type="button" key={item.kicker} className={i === active ? "active" : ""} onClick={() => setActive(i)} aria-label={`Show ${item.kicker.toLowerCase()}`} aria-current={i === active ? "step" : undefined} />)}</div><button className="story-pause" type="button" onClick={() => setPaused((value) => !value)} aria-pressed={paused || reducedMotion} disabled={reducedMotion}>{reducedMotion ? "Motion reduced" : paused ? "Play story" : "Pause story"}</button></div><span className="brand-story-tag">{story.tag}</span></div>
-      <div className="brand-story-visual"><div className="story-pipe-line" /><img loading="lazy" decoding="async" key={story.image} src={story.image} alt={story.title} /><div className="story-caption"><span>{brandLabel.toUpperCase()} / 0{active + 1}</span><b>{story.tag}</b></div></div>
+      <div className="brand-story-visual"><div className="story-pipe-line" /><ProductImage loading="lazy" decoding="async" key={story.image} src={story.image} alt={story.title} /><div className="story-caption"><span>{brandLabel.toUpperCase()} / 0{active + 1}</span><b>{story.tag}</b></div></div>
     </div>
-    <div className="wrap story-support-strip">{supporting.map((product) => <Link key={product.id} to={`/products/${product.id}`}><img src={product.image} alt="" loading="lazy" /><span>{product.category}</span><ArrowUpRight size={14} /></Link>)}</div>
+    <div className="wrap story-support-strip">{supporting.map((product) => <Link key={product.id} to={`/products/${product.id}`}><ProductImage src={product.image} alt="" loading="lazy" /><span>{product.category}</span><ArrowUpRight size={14} /></Link>)}</div>
   </section>;
 }
 
