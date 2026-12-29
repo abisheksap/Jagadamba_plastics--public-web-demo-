@@ -4,6 +4,8 @@ import { PRODUCT_MODEL_IDS, productModelFor } from '../src/data/productModels';
 import { PRODUCT_MODEL_CATALOG } from '../src/data/productModelCatalog';
 import { productImageFor } from '../src/data/productImages';
 import { SEED_PRODUCTS } from '../src/data/seedCatalog';
+import { DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 describe('shipped product models',()=>{
   it('matches supported photo references after Convex assigns database IDs',()=>{
@@ -91,5 +93,22 @@ describe('shipped product models',()=>{
       expect(model.detail?.viewFrom.every(Number.isFinite)).toBe(true);
     }
     for(const id of ['pvc-coupler','cpvc-coupler','water-tank','borewell-casing-pipe','ug-drainage-pipe']) expect(productModelFor({id})?.detail).toBeUndefined();
+  });
+  it('keeps all four multi-floor sockets open and the photographed half-deck above the closed chamber floor',async()=>{
+    const model=productModelFor({id:'pvc-multi-floor-trap'})!;
+    const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
+    const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    scene.traverse(part=>{if(part instanceof Mesh)for(const material of Array.isArray(part.material)?part.material:[part.material])material.side=DoubleSide;});
+    scene.updateMatrixWorld(true);
+    const cast=(origin:number[],direction:number[],far=5)=>new Raycaster(new Vector3(...origin),new Vector3(...direction),0,far).intersectObject(scene,true);
+    for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      expect(cast([x*1.3,-.14,z*1.3],[-x,0,-z],.8)).toHaveLength(0);
+    }
+    // A point just inside the thin inlet lip must remain open.
+    expect(cast([.54,2,0],[0,-1,0],1.6)).toHaveLength(0);
+    const deck=cast([-.3,2,.1],[0,-1,0])[0];
+    const floor=cast([.3,2,-.1],[0,-1,0])[0];
+    expect(deck?.point.y).toBeCloseTo(.30,2);
+    expect(floor?.point.y).toBeCloseTo(-.555,2);
   });
 });

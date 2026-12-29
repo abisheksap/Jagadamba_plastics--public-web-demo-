@@ -46,6 +46,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     element.appendChild(canvas);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(model.fov ?? 35, 1, .1, 100);
+    camera.zoom = model.zoom ?? 1;
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .12;
     controls.rotateSpeed = .7; controls.zoomSpeed = .7;
@@ -130,7 +131,10 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
         if(!alive) { disposeModel(gltf.scene); return; }
         root=gltf.scene;
-        root.traverse(part=>{if(part instanceof THREE.Mesh) {part.castShadow=!(part.material instanceof THREE.Material && part.material.name==='Brand mark');}});
+        root.traverse(part=>{if(part instanceof THREE.Mesh) {
+          part.castShadow=!(part.material instanceof THREE.Material && part.material.name==='Brand mark');
+          part.receiveShadow=part.userData.selfShadow===true;
+        }});
         let box=new THREE.Box3().setFromObject(root);
         root.scale.multiplyScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
         box=new THREE.Box3().setFromObject(root); root.position.sub(box.getCenter(new THREE.Vector3()));
@@ -150,7 +154,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       contact.geometry.dispose();contact.material.dispose();key.shadow.map?.dispose();
       environment.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
-  }, [model.src, model.viewFrom, model.fov, name, instructions, attempt]);
+  }, [model.src, model.viewFrom, model.fov, model.zoom, name, instructions, attempt]);
 
   return <div className="model-viewer" data-model-status={status}>
     <div className="model-canvas" ref={host} hidden={status==='error'} />

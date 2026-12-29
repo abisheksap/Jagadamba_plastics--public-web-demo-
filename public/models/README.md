@@ -17,6 +17,8 @@ Regenerate with npm run models:generate. The source is in scripts/generate-produ
 
 The PVC reducer and plain/inspection bend photo mappings correct known catalogue swaps, including legacy hosted references. Custom uploaded images remain untouched. Pipe marks are extracted from the supplied pipe photographs, separately from the tank label.
 
+The multi-floor trap uses curved chamber panels with four socket cutouts, thin rolled lips, a closed base, and the raised half-deck and dogleg baffle visible in its source photo. The initial view exposes the interior and all four branches. Hidden construction and dimensions remain illustrative.
+
 The original catalogue photographs remain the default product view. Models load only after a visitor chooses a 3D view; a reference-photo inset stays visible while rotating. The homepage portrait has no 3D button.
 
 The pale image-background watermark uses the existing public/images/logo.png through CSS. It is decorative, receives no pointer events, and does not modify the product photographs or the meshes' colours.

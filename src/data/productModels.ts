@@ -1,13 +1,14 @@
 import { PRODUCT_MODEL_CATALOG } from './productModelCatalog';
 
 export interface ProductModel {
-  src: string; label: string; reference: string; viewFrom?: [number, number, number]; fov?: number;
+  src: string; label: string; reference: string; viewFrom?: [number, number, number]; fov?: number; zoom?: number;
   detail?: { label: string; src: string; viewFrom: [number, number, number] };
 }
 
 const MODELS: Record<string, ProductModel> = Object.fromEntries(PRODUCT_MODEL_CATALOG.map(entry=>[entry.id,{
   src:entry.src,label:entry.label,reference:entry.reference,viewFrom:[...entry.viewFrom] as [number,number,number],
   ...('fov' in entry?{fov:entry.fov}:{}),
+  ...('zoom' in entry?{zoom:entry.zoom}:{}),
   ...('detail' in entry?{detail:{...entry.detail,viewFrom:[...entry.detail.viewFrom] as [number,number,number]}}:{}),
 }]));
 export const PILOT_MODEL_IDS = ['water-tank', 'cpvc-elbow-90', 'cpvc-coupler'];

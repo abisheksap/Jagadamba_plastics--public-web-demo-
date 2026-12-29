@@ -359,19 +359,93 @@ function tripleBrassElbow() {
   mesh(group,'Twin-hole mounting plate',new THREE.ExtrudeGeometry(plate,{depth:.035,bevelEnabled:true,bevelSize:.005,bevelThickness:.005,bevelSegments:1,steps:1}),ivory,[0,-.91,-.15]);
   return group;
 }
-function floorTrap(multiple=false) {
+function multiFloorTrap() {
+  const group=new THREE.Group();
+  const material=grey.clone();material.name='Satin grey multi-floor trap';material.color.set('#a0a7b5');material.roughness=.43;
+  // This photograph shows thin walls and four straight sockets, rather than
+  // the thick, softly blended junction used for the other drainage fittings.
+  const chamberWall=(radius,holeRadius,inward=false)=>{
+    // Triangulate in the unwrapped cylinder, then curve it. Each cutout
+    // meets its branch exactly, leaving neither caps nor intersecting walls.
+    const shape=new THREE.Shape(),quarter=Math.PI/4,bottom=inward?-.555:-.58;
+    shape.moveTo(-quarter,bottom);shape.lineTo(quarter,bottom);shape.lineTo(quarter,.478);shape.lineTo(-quarter,.478);shape.closePath();
+    const hole=new THREE.Path();
+    for(let i=0;i<=80;i++){const a=-i/80*Math.PI*2,p=[Math.asin(holeRadius*Math.cos(a)/radius),-.14+holeRadius*Math.sin(a)];if(i)hole.lineTo(...p);else hole.moveTo(...p);}
+    shape.holes.push(hole);
+    const flat=new THREE.ShapeGeometry(shape),points=flat.getAttribute('position');
+    const positions=[],normals=[],indices=[],vertices=new Map();
+    const vertex=([angle,y],offset)=>{
+      const a=angle+offset,key=a.toFixed(8)+':'+y.toFixed(8);
+      if(vertices.has(key))return vertices.get(key);
+      const index=positions.length/3,sign=inward?-1:1;vertices.set(key,index);
+      positions.push(Math.sin(a)*radius,y,Math.cos(a)*radius);normals.push(Math.sin(a)*sign,0,Math.cos(a)*sign);return index;
+    };
+    const triangle=(a,b,c,offset)=>{
+      const edges=[[a,b,c],[b,c,a],[c,a,b]].sort((p,q)=>Math.abs(q[0][0]-q[1][0])-Math.abs(p[0][0]-p[1][0]));
+      const [p,q,r]=edges[0];
+      if(Math.abs(p[0]-q[0])>.075){const mid=[(p[0]+q[0])/2,(p[1]+q[1])/2];triangle(p,mid,r,offset);triangle(mid,q,r,offset);}
+      else {const ids=[vertex(a,offset),vertex(b,offset),vertex(c,offset)];indices.push(...(inward?ids.reverse():ids));}
+    };
+    for(let side=0;side<4;side++)for(let i=0;i<flat.index.count;i+=3){
+      const corners=[0,1,2].map(j=>{const id=flat.index.getX(i+j);return [points.getX(id),points.getY(id)];});triangle(...corners,side*Math.PI/2);
+    }
+    flat.dispose();
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setIndex(indices);return geometry;
+  };
+  mesh(group,'Thin chamber exterior with four socket cutouts',chamberWall(.6,.30),material);
+  mesh(group,'Open inner chamber wall with four connected bores',chamberWall(.558,.25,true),material);
+  mesh(group,'Closed chamber floor',lathe([[0,-.6],[.6,-.6],[.6,-.58],[.558,-.555],[0,-.555],[0,-.6]],96),material);
+  const branchWall=(inward=false)=>{
+    const positions=[],indices=[],count=80,rings=inward?[[.25,0],[.25,1]]:[[.30,0],[.286,.022],[.28,.05],[.28,1]];
+    for(const [radius,offset] of rings)for(let i=0;i<=count;i++){
+      const a=i/count*Math.PI*2,z=radius*Math.sin(a);
+      const axial=offset===1?1.155:Math.sqrt((inward?.558:.6)**2-z*z)+offset;
+      positions.push(axial,-.14+radius*Math.cos(a),z);
+    }
+    for(let row=0;row<rings.length-1;row++)for(let i=0;i<count;i++){const a=row*(count+1)+i,b=a+count+1;const faces=[a,a+1,b,b,a+1,b+1];indices.push(...(inward?faces.reverse():faces));}
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+  };
+  for(let i=0;i<4;i++){
+    mesh(group,'Smooth socket exterior',branchWall(),material).rotation.y=i*Math.PI/2;
+    mesh(group,'Open socket bore',branchWall(true),material).rotation.y=i*Math.PI/2;
+  }
+  mesh(group,'Thin rolled inlet lip',lathe([[.558,.478],[.6,.478],[.609,.484],[.613,.495],[.607,.508],[.6,.512],[.56,.512],[.558,.504],[.558,.478]],96),material);
+  for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const lip=mesh(group,'Fine branch mouth bead',lathe([[.25,-.025],[.28,-.025],[.289,-.014],[.289,.006],[.283,.015],[.25,.015],[.25,-.025]],80),material,[x*1.18,-.14,z*1.18]);
+    lip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,0,z));
+  }
+  // Raised half-deck and dogleg baffle follow the visible moulding. The other
+  // half stays open, exposing the chamber and the far branch mouth.
+  const angle=.37,u=[Math.cos(angle),-Math.sin(angle)],v=[Math.sin(angle),Math.cos(angle)];
+  const point=(a,b,y)=>[u[0]*a+v[0]*b,y,u[1]*a+v[1]*b];
+  const horizontal=(shape,top,depth)=>{
+    const geometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:64});
+    const position=geometry.getAttribute('position');
+    for(let i=0;i<position.count;i++) position.setXYZ(i,...point(position.getX(i),position.getY(i),top-position.getZ(i)));
+    geometry.computeVertexNormals();return geometry;
+  };
+  const deck=new THREE.Shape();deck.moveTo(0,-.56);deck.lineTo(.14,.19);deck.lineTo(0,.56);deck.absarc(0,0,.56,Math.PI/2,Math.PI*1.5,false);deck.closePath();
+  mesh(group,'Raised half-deck',horizontal(deck,.30,.026),material);
+  const wall=new THREE.Shape();wall.moveTo(-.012,-.56);wall.lineTo(.127,.19);wall.lineTo(-.012,.56);wall.lineTo(.012,.56);wall.lineTo(.153,.19);wall.lineTo(.012,-.56);wall.closePath();
+  mesh(group,'Angled water-seal baffle',horizontal(wall,.49,1.045),material);
+  const guide=new THREE.CatmullRomCurve3([[-.43,-.04],[-.43,.23],[-.19,.37],[.035,.29]].map(([a,b])=>new THREE.Vector3(...point(a,b,.305))),false,'catmullrom',0);
+  mesh(group,'Fine moulded deck guide',new THREE.TubeGeometry(guide,24,.005,8,false),material);
+  mesh(group,'Small deck moulding pin',new THREE.CylinderGeometry(.013,.015,.012,24),material,point(-.32,.05,.306));
+  group.traverse(part=>{if(part instanceof THREE.Mesh)part.userData.selfShadow=true;});
+  return group;
+}
+function floorTrap() {
   const group=new THREE.Group();
   const segments=[{from:[0,-.48,0],to:[0,.43,0],radius:.6}];
-  const directions=multiple?[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]:[[1,0,0]];
-  for(const [x,,z] of directions) segments.push({from:[0,-.08,0],to:[x*1.19,-.08,z*1.19],radius:multiple?.265:.33});
+  const directions=[[1,0,0]];
+  for(const [x,,z] of directions) segments.push({from:[0,-.08,0],to:[x*1.19,-.08,z*1.19],radius:.33});
   mesh(group,'Hollow floor trap with connected branch bores',tubeJunction(segments),grey);
   mesh(group,'Closed water-seal base',new THREE.CylinderGeometry(.59,.55,.08,80),grey,[0,-.475,0]);
   openTube(group,'Raised open floor inlet rim',.63,.48,.065,grey,[0,.435,0]);
   for(const [x,,z] of directions) {
-    const socket=openTube(group,'Open branch socket',multiple?.283:.35,multiple?.22:.27,.31,grey,[x*1.08,-.08,z*1.08]);
+    const socket=openTube(group,'Open branch socket',.35,.27,.31,grey,[x*1.08,-.08,z*1.08]);
     socket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,0,z));
   }
-  if(multiple) mesh(group,'Internal water-seal partition',new THREE.BoxGeometry(1.05,.83,.047),grey,[0,.025,0]);
   return group;
 }
 class SWRBendPath extends THREE.Curve {
@@ -517,8 +591,8 @@ const definitions=[
   ['pvc-single-y-door','PVC Single "Y" (With Door)','PVC Fittings','pvc-single-y-door',()=>inspectionFitting('y-door'),'products-v2/pvc-single-y-door.png',[-.4,.7,2.8]],
   ['cpvc-concealed-valve','Concealed Valve','CPVC Fittings','cpvc-concealed-valve',concealedValve,'products-v2/cpvc-concealed-valve.png',[1.15,.9,3]],
   ['cpvc-triple-female-elbow','CPVC Triple Brass Elbow','CPVC Fittings','cpvc-triple-brass-elbow',tripleBrassElbow,'products-v2/cpvc-triple-female-elbow.png',[.08,.15,3]],
-  ['pvc-multi-floor-trap','PVC Multi Floor Trap','PVC Fittings','pvc-multi-floor-trap',()=>floorTrap(true),'products-v2/pvc-multi-floor-trap.png',[1.6,2.6,3]],
-  ['pvc-nahani-trap','PVC Nahani Trap','PVC Fittings','pvc-nahani-trap',()=>floorTrap(false),'products-v2/pvc-nahani-trap.png',[-.4,1.25,3]],
+  ['pvc-multi-floor-trap','PVC Multi Floor Trap','PVC Fittings','pvc-multi-floor-trap',multiFloorTrap,'products-v2/pvc-multi-floor-trap.png',[1.7,5.7,3]],
+  ['pvc-nahani-trap','PVC Nahani Trap','PVC Fittings','pvc-nahani-trap',floorTrap,'products-v2/pvc-nahani-trap.png',[-.4,1.25,3]],
   ['pvc-bend-87-5','PVC Bend 87.5°','PVC Fittings','pvc-bend-87-5',()=>swrBend(false),'products-v2/pvc-bend-87-5-b.png',[1.1,.7,3]],
   ['pvc-door-bend-87-5','PVC Door Bend 87.5°','PVC Fittings','pvc-door-bend-87-5',()=>swrBend(true),'products-v2/pvc-bend-87-5.png',[1.1,.7,3]],
   ['pvc-reducer','PVC Reducer','PVC Fittings','pvc-reducer',pvcReducer,'products-v2/pvc-socket-plug.png',[.5,.7,3]],
@@ -549,7 +623,7 @@ for (const [id,label,category,name,create,photo,viewFrom] of definitions) {
   const src=await writeModel(name,create,label,reference);
   const detail=pipeDetails[name]?{label:'Single pipe',src:await writeModel(name.replace('-bundle','-single'),pipeDetails[name],label+' — single pipe',reference),viewFrom:[.06,1.05,3]}:undefined;
   const fov=/coupler|pipe|bundle/.test(name)?20:undefined;
-  const entry={id,label,category,reference,viewFrom,src,...(fov?{fov}:{}),...(detail?{detail}:{})};
+  const entry={id,label,category,reference,viewFrom,src,...(fov?{fov}:{}),...(name==='pvc-multi-floor-trap'?{zoom:1.16}:{}),...(detail?{detail}:{})};
   written.set(name,entry);catalogue.push(entry);
 }
 await writeFile(new URL('../src/data/productModelCatalog.ts',import.meta.url),['// Generated by npm run models:generate from the supplied product photographs.','export const PRODUCT_MODEL_CATALOG = '+JSON.stringify(catalogue,null,2)+' as const;',''].join(String.fromCharCode(10)));

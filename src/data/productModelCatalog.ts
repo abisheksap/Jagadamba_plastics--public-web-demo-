@@ -544,11 +544,12 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Fittings",
     "reference": "/images/products-v2/pvc-multi-floor-trap.png",
     "viewFrom": [
-      1.6,
-      2.6,
+      1.7,
+      5.7,
       3
     ],
-    "src": "/models/pvc-multi-floor-trap.glb?v=d684db3609"
+    "src": "/models/pvc-multi-floor-trap.glb?v=d9c945c336",
+    "zoom": 1.16
   },
   {
     "id": "pvc-nahani-trap",
