@@ -84,9 +84,11 @@ export function MessageButton({ facebook }: { facebook: string }) {
 }
 
 const LINKS = [
+  { to: "/", label: "Home" },
   { to: "/about", label: "About" },
   { to: "/gallery", label: "Gallery" },
   { to: "/reviews", label: "Reviews" },
+  { to: "/contact", label: "Contact" },
 ];
 
 /**
@@ -105,6 +107,8 @@ export function SiteHeader() {
   const quote = useQuote();
   const { settings, content, products } = useSiteData();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const searchPanelRef = useRef<HTMLDivElement>(null);
   const groupImage = (groupId: string) =>
     (products.find((p) => p.featured && productGroupFor(p.category).id === groupId) ?? products.find((p) => productGroupFor(p.category).id === groupId))?.image;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -144,7 +148,10 @@ export function SiteHeader() {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     searchInputRef.current?.focus();
-    return () => { document.body.style.overflow = previousOverflow; };
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      searchButtonRef.current?.focus({ preventScroll: true });
+    };
   }, [searchOpen]);
 
   const searchResults = (() => {
@@ -205,7 +212,7 @@ export function SiteHeader() {
 
           <nav className="sx-nav" aria-label="Primary" onMouseLeave={() => setFlyout(false)}>
             <NavLink to="/about" className={linkClass}>About</NavLink>
-            <div className="sx-has-flyout" onMouseEnter={() => setFlyout(true)} onFocus={() => setFlyout(true)}>
+            <div className="sx-has-flyout" onMouseEnter={() => setFlyout(true)} onMouseLeave={() => setFlyout(false)} onFocus={() => setFlyout(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFlyout(false); }}>
               <NavLink to="/products" className={linkClass} aria-haspopup="true" aria-expanded={flyout}>Products <ChevronDown size={14} /></NavLink>
               {flyout && (
                 <div className="sx-flyout">
@@ -223,10 +230,11 @@ export function SiteHeader() {
             </div>
             <NavLink to="/gallery" className={linkClass}>Gallery</NavLink>
             <NavLink to="/reviews" className={linkClass}>Reviews</NavLink>
+            <NavLink to="/contact" className={linkClass}>Contact</NavLink>
           </nav>
 
           <div className="sx-actions">
-            <button type="button" className="sx-icon-btn sx-search" aria-label="Search products" onClick={() => setSearchOpen(true)}><SearchIcon /></button>
+            <button ref={searchButtonRef} type="button" className="sx-icon-btn sx-search" aria-label="Search products" onClick={() => setSearchOpen(true)}><SearchIcon /></button>
             {quote.items.length > 0 && (
               <Link className="sx-icon-btn sx-quote-count" to="/contact#quote" aria-label={`Quote list, ${quote.items.length} ${quote.items.length === 1 ? "product" : "products"}`}>
                 <ListIcon /><b>{quote.items.length}</b>
@@ -243,7 +251,15 @@ export function SiteHeader() {
 
       {searchOpen && (
         <div className="sx-search-overlay" role="dialog" aria-modal="true" aria-label="Search products" onClick={() => setSearchOpen(false)}>
-          <div className="sx-search-panel" onClick={(e) => e.stopPropagation()}>
+          <div ref={searchPanelRef} className="sx-search-panel" onClick={(e) => e.stopPropagation()} onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const controls = searchPanelRef.current?.querySelectorAll<HTMLElement>("a[href], button, input");
+            if (!controls?.length) return;
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          }}>
             <form onSubmit={submitSearch} role="search">
               <SearchIcon size={20} />
               <input ref={searchInputRef} type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Search pipes, fittings, tanks or sizes (e.g. 110mm)…" aria-label="Search products" autoComplete="off" />
@@ -273,13 +289,13 @@ export function SiteHeader() {
 
       {/* mobile drawer */}
       <div className={`sx-drawer-backdrop${open ? " is-open" : ""}`} onClick={() => setOpen(false)} aria-hidden="true" />
-      <div ref={drawerRef} id="sxDrawer" className={`sx-drawer${open ? " is-open" : ""}`} aria-hidden={isMobile && !open} onKeyDown={trapFocus} {...(isMobile && !open ? { inert: "" as unknown as undefined } : {})}>
+      <div ref={drawerRef} id="sxDrawer" className={`sx-drawer${open ? " is-open" : ""}`} role={isMobile ? "dialog" : undefined} aria-modal={isMobile && open ? true : undefined} aria-label="Site navigation" aria-hidden={isMobile && !open} onKeyDown={trapFocus} {...(isMobile && !open ? { inert: "" as unknown as undefined } : {})}>
         <div className="sx-drawer-head">
           <span>Menu</span>
           <button type="button" className="sx-drawer-close" aria-label="Close menu" onClick={() => setOpen(false)}>×</button>
         </div>
         <div className="sx-drawer-links">
-          {LINKS.map((l) => <NavLink key={l.to} to={l.to} className={linkClass}>{l.label}</NavLink>)}
+          {LINKS.map((l) => <NavLink key={l.to} to={l.to} end={l.to === "/"} className={linkClass}>{l.label}</NavLink>)}
           <NavLink to="/products" end className={linkClass}>All products</NavLink>
         </div>
         <div className="sx-drawer-kicker">Shop by system</div>

@@ -76,7 +76,16 @@ export function ScrollReveal() {
       const fold = window.innerHeight * 0.92;
       const seen = new Map<Element, number>();
       document.querySelectorAll<HTMLElement>(BLOCKS).forEach((el) => {
-        if (el.dataset.revealSeen) return;
+        if (el.dataset.revealSeen) {
+          // StrictMode and route transitions can restart this effect after its
+          // observer disconnects. Reconnect unfinished reveals instead of
+          // leaving already-tagged content permanently invisible.
+          if (el.hasAttribute("data-reveal") && !el.classList.contains("is-revealed") && !pending.has(el)) {
+            pending.add(el);
+            observer.observe(el);
+          }
+          return;
+        }
         el.dataset.revealSeen = "1";
         if (el.getBoundingClientRect().top < fold) return; // already on screen: leave visible
         const parent = el.parentElement as Element;

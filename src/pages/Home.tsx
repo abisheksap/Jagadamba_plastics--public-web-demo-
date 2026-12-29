@@ -5,7 +5,8 @@ import { EnquiryForm } from "../components/EnquiryForm";
 import { ProductPulse, StatsBand, Ticker, BrandStory } from "../components/FutureUI";
 import { LazyOnView } from "../components/Lazy";
 import { ServeSection } from "../components/ServeSection";
-import { numberWord, selectProductLines } from "../data/productLines";
+import { selectProductLines } from "../data/productLines";
+import { DirectionArrow, ProductExplorer } from "../components/ProductExplorer";
 import { useSiteData } from "../data/SiteDataProvider";
 import { pickApproved } from "../data/backend";
 import type { Product } from "../data/types";
@@ -58,7 +59,7 @@ export default function Home() {
         <div className="grid-overlay" />
         <div className="noise-overlay" />
         <div className="wrap hero-inner" style={{ position: "relative", zIndex: 1 }}>
-          <div>
+          <div className="hero-copy">
             <div className="hero-eyebrow">
               <span className="rule" />
               {content.heroEyebrow}
@@ -71,8 +72,8 @@ export default function Home() {
             </h1>
             <p className="hero-sub">{content.heroSub}</p>
             <div className="hero-actions">
-              <Link to="/products" className="btn btn-primary">Explore our products</Link>
-              <Link to="/contact" className="btn btn-outline">Talk to a dealer</Link>
+              <a href={isVisible("featuredProducts") ? "#product-range" : "/products"} className="btn btn-primary">Explore our products <DirectionArrow /></a>
+              <Link to="/contact" className="btn btn-outline">Talk to a dealer <DirectionArrow diagonal /></Link>
             </div>
             <div className="hero-meta">
               <div>
@@ -91,13 +92,15 @@ export default function Home() {
           </div>
           <ProductShowcase />
         </div>
-        <div className="scroll-cue">
-          SCROLL
+        <a className="scroll-cue" href={isVisible("featuredProducts") ? "#product-range" : "/products"} aria-label="Discover our product range">
+          DISCOVER WHAT FLOWS NEXT
           <div className="stem" />
-        </div>
+        </a>
       </section>
 
       <section className="ticker-wrap section-reveal">{isVisible("ticker") && <Ticker items={content.tickerItems} />}</section>
+
+      {isVisible("featuredProducts") && <ProductExplorer />}
 
       <section className="stats-future">{isVisible("stats") && (
         <div className="wrap">
@@ -106,7 +109,7 @@ export default function Home() {
               { target: 2063, suffix: " B.S.", label: "Founded — milestone of the Manakamana Group" },
               { target: productLines.length, label: "Product lines, one supply chain" },
               { target: 77, label: "Districts reached by our dealer network" },
-              { target: Math.max(variantCount, 100), label: "Sizes & rates in the price list" },
+              { target: variantCount, label: "Sizes & rates in the price list" },
             ]}
           />
         </div>
@@ -163,46 +166,6 @@ export default function Home() {
       )}
 
       <section className="brand-story section-reveal">{isVisible("brandStory") && <BrandStory products={flowProducts} brandLabel={content.brandStoryLabel} />}</section>
-
-      <section className="products-future section-pad section-stagger">{isVisible("featuredProducts") && (
-        <div className="wrap">
-          <div className="section-head-future">
-            <div>
-              <div className="kicker-future">Our products</div>
-              <h2>{numberWord(productLines.length)} lines, <span className="grad">one standard.</span></h2>
-            </div>
-            <p>
-              From underground drainage and fittings to rooftop storage — manufactured to national
-              standard and ready for dealer stock nationwide.
-            </p>
-          </div>
-          <div className="product-grid-future">{productLines.map((p) => (
-            <Link
-              key={p.id}
-              to={`/products/${p.id}`}
-              className="p-card-future"
-              style={{ transition: "transform 0.45s var(--ease), box-shadow 0.4s var(--ease)" }}
-            >
-              <div className="p-media-future">
-                <img
-                  src={p.image}
-                  alt={p.name}
-                  loading="lazy"
-                  style={{ transition: "transform 0.45s var(--ease)", borderRadius: "14px", objectFit: "contain" }}
-                />
-              </div>
-              <span className="p-line">{p.category}</span>
-              <h3>{p.name}</h3>
-              <div className="tagline">{p.tagline}</div>
-              <p className="desc">{p.description}</p>
-              <div className="p-link-future">View specification {ArrowIcon}</div>
-            </Link>
-          ))}</div>
-          <div style={{ marginTop: 40, display: "flex", justifyContent: "center" }}>
-            <Link to="/products" className="btn btn-outline">Browse the full catalog</Link>
-          </div>
-        </div>
-      )}</section>
 
       <section className="reviews-future section-pad" style={{ paddingTop: 0 }}>{isVisible("reviews") && (
         <div className="wrap">
@@ -287,7 +250,7 @@ export default function Home() {
       <section className="contact-future section-pad section-reveal" style={{ paddingTop: 0 }}>{isVisible("contact") && (        <div className="wrap contact-grid">
           <div>
             <div className="kicker-future">Get in touch</div>
-            <h2 style={{ color: "#fff", fontSize: "clamp(26px,3vw,36px)" }}>
+            <h2 style={{ color: "var(--text-hi)", fontSize: "clamp(30px,3vw,44px)" }}>
               Become a dealer, or place an order.
             </h2>
             <p className="contact-p" style={{ color: "var(--text-mid)" }}>
