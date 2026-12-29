@@ -35,8 +35,10 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     setStatus('loading');
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = .88;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const canvas = renderer.domElement;
     canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', name+', interactive 3D model');
@@ -54,6 +56,10 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     scene.environment = environment.texture; scene.environmentIntensity = .38; room.dispose(); pmrem.dispose();
     scene.add(new THREE.HemisphereLight(0xffffff, 0x9eacb8, .65));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4,6,5); scene.add(key);
+    key.castShadow=true; key.shadow.mapSize.set(1024,1024);
+    Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:1,far:15});
+    key.shadow.bias=-.0002; key.shadow.normalBias=.015; key.shadow.radius=3;
+    key.shadow.camera.updateProjectionMatrix();
     const fill = new THREE.DirectionalLight(0xe9f1fa, .45); fill.position.set(-4,2,-2); scene.add(fill);
     const shadowCanvas=document.createElement('canvas'); shadowCanvas.width=128; shadowCanvas.height=128;
     const shadowContext=shadowCanvas.getContext('2d')!;
@@ -63,6 +69,8 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     const shadowTexture=new THREE.CanvasTexture(shadowCanvas);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(4,4), new THREE.MeshBasicMaterial({ map:shadowTexture,transparent:true,depthWrite:false }));
     floor.rotation.x=-Math.PI/2; scene.add(floor);
+    const contact=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({color:0x243b4b,opacity:.07}));
+    contact.rotation.x=-Math.PI/2;contact.receiveShadow=true;scene.add(contact);
     const render = () => {
       raf = 0;
       if (!alive || document.hidden) return;
@@ -122,10 +130,12 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
         if(!alive) { disposeModel(gltf.scene); return; }
         root=gltf.scene;
+        root.traverse(part=>{if(part instanceof THREE.Mesh) {part.castShadow=!(part.material instanceof THREE.Material && part.material.name==='Brand mark');}});
         let box=new THREE.Box3().setFromObject(root);
         root.scale.setScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
         box=new THREE.Box3().setFromObject(root); root.position.sub(box.getCenter(new THREE.Vector3()));
         scene.add(root); box=new THREE.Box3().setFromObject(root); floor.position.y=box.min.y-.015;
+        contact.position.y=floor.position.y+.002;
         radius=box.getBoundingSphere(new THREE.Sphere()).radius; resize(); hasModel=true;
         setStatus('ready'); invalidate();
       } catch { fail(); }
@@ -137,6 +147,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       canvas.removeEventListener('keydown',keyboard); canvas.removeEventListener('webglcontextlost',contextLost);
       document.removeEventListener('visibilitychange',invalidate);
       if(root) disposeModel(root); floor.geometry.dispose(); (floor.material as THREE.Material).dispose();
+      contact.geometry.dispose();contact.material.dispose();key.shadow.map?.dispose();
       environment.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
   }, [model.src, model.viewFrom, name, instructions, attempt]);

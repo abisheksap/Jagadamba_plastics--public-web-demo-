@@ -10,9 +10,27 @@ describe('shipped product models',()=>{
     const hosted=SEED_PRODUCTS.map((product,index)=>({...product,id:'database-id-'+index,image:productImageFor(product)}));
     const supported=hosted.filter(product=>productModelFor(product));
     expect(supported.map(product=>product.name).sort()).toEqual(PRODUCT_MODEL_CATALOG.filter(entry=>hosted.some(product=>product.name===entry.label)).map(entry=>entry.label).sort());
-    expect(supported.length).toBeGreaterThan(20);
+    expect(supported.length).toBeGreaterThan(35);
+    expect(supported.map(product=>product.name)).toEqual(expect.arrayContaining(['CPVC Reducer Tee','CPVC Ball Valve','PVC Double Tee (With Door)','PVC Single "Y" (With Door)']));
     expect(productModelFor({id:'db-reducer',name:'CPVC Reducer (Coupler)',category:'CPVC Fittings'})).toBeUndefined();
     expect(productModelFor({id:'db-pvc',name:'CPVC Coupler',category:'PVC Fittings'})).toBeUndefined();
+  });
+  it('embeds readable branding in both tanks without external texture requests',()=>{
+    for(const id of ['water-tank','black-tank']) {
+      const model=productModelFor({id})!;
+      const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
+      const jsonLength=bytes.readUInt32LE(12);
+      const gltf=JSON.parse(bytes.subarray(20,20+jsonLength).toString());
+      const body=gltf.nodes.find((node:{name?:string})=>node.name?.includes('Seven-band body'));
+      expect(body).toBeDefined();
+      const brand=gltf.materials.find((material:{name:string})=>material.name==='Brand mark');
+      expect(brand.pbrMetallicRoughness.baseColorTexture.index).toBe(0);
+      const image=gltf.images[0], view=gltf.bufferViews[image.bufferView];
+      const png=bytes.subarray(28+jsonLength+view.byteOffset,28+jsonLength+view.byteOffset+view.byteLength);
+      expect(png.subarray(1,4).toString()).toBe('PNG');
+      expect(png.readUInt32BE(16)).toBeGreaterThanOrEqual(250);
+      expect(png.readUInt32BE(20)).toBeGreaterThanOrEqual(75);
+    }
   });
   it('offers 3D only for products with self-contained GLB meshes',()=>{
     expect(productModelFor({id:'unmodelled-product'})).toBeUndefined();

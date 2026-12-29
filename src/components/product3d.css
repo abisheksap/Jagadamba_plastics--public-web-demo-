@@ -67,3 +67,21 @@
 @media(max-width: 900px) { .product-3d-feature-grid { grid-template-columns: 1fr; gap: 30px; } .product-3d-feature-copy > p { max-width: 60ch; } .model-product-picker { grid-template-columns: repeat(3,minmax(0,1fr)); } .model-product-picker button { padding: 10px; font-size: 11px; gap: 6px; } }
 @media(max-width: 600px) { .product-3d-feature { padding: 48px 0; } .product-media-toolbar { padding: 12px; gap: 7px; } .product-media-toolbar > span { font-size: 10px; gap: 5px; } .product-media-toolbar button { padding-inline: 11px; } .product-media-content { height: 380px; } .product-studio-photo { padding: 24px; } .model-tools { flex-direction: column; justify-content: center; gap: 7px; padding: 9px 12px; min-height: 95px; } .model-canvas { bottom: 95px; } .model-tools button { width: 43px; height: 40px; } .model-unavailable { height: calc(100% - 95px); } .product-3d-dialog { width: calc(100% - 20px); max-height: calc(100dvh - 20px); border-radius: 16px; } .product-3d-dialog > header { padding: 17px; } .model-note { padding: 12px 15px; font-size: 10px; } .product-3d-dialog > .model-viewer { height: 56dvh; min-height: 340px; } .model-product-picker { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; } .model-product-picker button { min-height: 55px; font-size: 12px; gap: 10px; } .model-product-picker img { height: 36px; width: 36px; } .catalog-product-card > .product-3d-trigger { left: 16px; bottom: 16px; } }
 @media(prefers-reduced-motion:reduce) { .model-spinner { animation: none; } .product-3d-trigger { transition: none; } }
+
+/* The original company mark sits behind media, keeping photos unmodified. */
+.p-media-future, .explorer-media, .product-media-content, .model-viewer { position: relative; isolation: isolate; }
+.p-media-future::before, .explorer-media::before,
+.product-media-studio:not(.is-model) .product-media-content::before,
+.model-viewer::before, .showcase-viewport::before {
+  content: ''; position: absolute; left: 3%; top: 8%; width: 64%; height: 76%;
+  background: url('/images/logo.png') center / contain no-repeat;
+  opacity: .055; pointer-events: none; z-index: -1;
+}
+.p-media-future img, .explorer-media > img, .product-studio-photo { position: relative; z-index: 0; }
+.showcase-viewport::before { z-index: 0; left: 9%; top: 2%; width: 77%; height: 94%; opacity: .045; }
+.model-viewer::before { z-index: 0; left: 2%; top: 5%; width: 57%; height: 75%; opacity: .045; }
+.model-canvas { z-index: 1; }
+.model-reference, .model-tools, .model-loading, .model-unavailable { z-index: 2; }
+.model-reference { width: 96px; }
+.model-reference img { height: 84px; }
+@media(max-width:600px) { .model-reference { width: 68px; top: 10px; left: 10px; padding: 5px; } .model-reference img { height: 56px; } }

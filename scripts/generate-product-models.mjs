@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createHash } from 'node:crypto';
 
 // GLTFExporter uses this browser API to assemble its binary buffers.
@@ -16,7 +17,7 @@ const output = new URL('../public/models/', import.meta.url);
 await mkdir(output, { recursive: true });
 const green = new THREE.MeshStandardMaterial({ name: 'Moulded green polyethylene', color: '#009c50', roughness: .48 });
 const lidGreen = new THREE.MeshStandardMaterial({ name: 'Green lid', color: '#008e46', roughness: .43 });
-const ivory = new THREE.MeshStandardMaterial({ name: 'Satin CPVC', color: '#e8d5a0', roughness: .56 });
+const ivory = new THREE.MeshStandardMaterial({ name: 'Satin CPVC', color: '#dfc991', roughness: .43 });
 const grey = new THREE.MeshStandardMaterial({ name: 'Grey PVC', color: '#939daa', roughness: .52 });
 const black = new THREE.MeshStandardMaterial({ name: 'Black polyethylene', color: '#202022', roughness: .52 });
 const blue = new THREE.MeshStandardMaterial({ name: 'Blue casing pipe', color: '#0871ab', roughness: .46 });
@@ -24,32 +25,35 @@ const orange = new THREE.MeshStandardMaterial({ name: 'Orange drainage pipe', co
 const pale = new THREE.MeshStandardMaterial({ name: 'Pale grey PVC pipe', color: '#c8d6dc', roughness: .5 });
 const brass = new THREE.MeshStandardMaterial({ name: 'Brass thread', color: '#bc9146', metalness: .65, roughness: .4 });
 const steel = new THREE.MeshStandardMaterial({ name: 'Steel clip', color: '#a6acb2', metalness: .7, roughness: .42 });
-const brand = new THREE.MeshStandardMaterial({ name: 'Brand mark', color: '#ffffff', roughness: .6, transparent: true });
+const brand = new THREE.MeshStandardMaterial({ name: 'Brand mark', color: '#ffffff', emissive:'#ffffff', emissiveIntensity:.18, roughness: .7, transparent: true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
 function mesh(parent, name, geometry, material, position = [0, 0, 0]) {
   const part = new THREE.Mesh(geometry, material);
   part.name = name; part.position.set(...position); parent.add(part); return part;
 }
 function lathe(points, segments=64) { return new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments); }
 function tank(material=green) {
-  const group = new THREE.Group(); group.name = 'Jagadamba green water tank';
-  const profile = [[0,-1.32],[.85,-1.32],[.96,-1.29],[1,-1.24]];
-  for (let i = 0; i <= 168; i++) {
-    const y = -1.2 + i / 168 * 2.07;
-    const groove = Math.exp(-Math.pow(Math.sin((y + 1.17) / .19 * Math.PI) * 5, 2));
-    profile.push([1 - .018 * groove, y]);
+  const group = new THREE.Group(); group.name = 'Jagadamba water tank';
+  // Seven broad moulded bands, with the smooth shoulder and skirt in the photo.
+  const profile = [[0,-1.3],[.86,-1.3],[.96,-1.28],[.99,-1.23],[1,-1.16],[1,-.87]];
+  for(let band=0;band<7;band++) {
+    const y=-.86+band*.225;
+    profile.push([1,y],[1.012,y+.012],[1.014,y+.085],[1.004,y+.1],[.996,y+.115],[.996,y+.208]);
   }
-  profile.push([1,.91],[.99,.96],[.95,1.01],[.88,1.06],[.77,1.10],[.60,1.13],[0,1.13]);
-  mesh(group, 'Ribbed tank body', lathe(profile), material);
-  mesh(group, 'Threaded inspection lid', lathe([[0,-.035],[.44,-.035],[.47,-.01],[.47,.035],[.44,.06],[0,.06]]), material===green?lidGreen:material, [0,1.17,0]);
+  profile.push([1,.72],[1,.94],[1.012,.98],[1.006,1.015],[.97,1.04],[.93,1.095],[.84,1.15],[.65,1.19],[.48,1.20],[0,1.2]);
+  mesh(group, 'Seven-band body with smooth shoulder and skirt', lathe(profile,96), material);
+  mesh(group, 'Recessed inspection lid', lathe([[0,-.035],[.36,-.035],[.4,-.01],[.4,.025],[.37,.045],[0,.045]],64), material===green?lidGreen:material, [0,1.225,0]);
   for (let i = 0; i < 4; i++) {
-    const fin = mesh(group, `Top lifting fin ${i + 1}`, new THREE.BoxGeometry(.075,.26,.55), material);
-    const a = i * Math.PI / 2;
-    fin.position.set(Math.sin(a) * .77, 1.13, Math.cos(a) * .77); fin.rotation.y = a;
+    const profile=new THREE.Shape();profile.moveTo(.44,1.18);profile.lineTo(1,1.02);profile.lineTo(1,1.43);profile.lineTo(.44,1.27);profile.closePath();
+    const geometry=new THREE.ExtrudeGeometry(profile,{depth:.045,bevelEnabled:true,bevelSize:.008,bevelThickness:.008,bevelSegments:2,steps:1});geometry.translate(0,0,-.0225);
+    const fin = mesh(group, 'Sloping radial lifting support '+(i+1), geometry, material);
+    const a = Math.PI/4+i*Math.PI/2;
+    fin.rotation.y=a;
   }
-  const decal = new THREE.CylinderGeometry(1.003,1.003,.31,48,1,true,-.52,1.04);
+  const decal = new THREE.CylinderGeometry(1.019,1.019,.275,64,1,true,-.45,.9);
   const uv = decal.getAttribute('uv');
   for (let i=0; i<uv.count; i++) uv.setY(i,1-uv.getY(i));
-  mesh(group, 'Jagadamba label', decal, brand, [0,.05,0]);
+  mesh(group, 'Original JP and Jagadamba printed wordmark', decal, brand, [0,.12,0]);
+  group.scale.set(1.1,1,1.1);
   return group;
 }
 function socket() {
@@ -89,9 +93,9 @@ function openTube(parent,name,outer,inner,length,material,position=[0,0,0],axis=
   return part;
 }
 function brandBand(parent,radius,height,position,material=brand) {
-  const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-.62,1.24);
+  const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-.45,.9);
   const uv=geometry.getAttribute('uv');
-  for(let i=0;i<uv.count;i++) uv.setY(i,1-uv.getY(i));
+  for(let i=0;i<uv.count;i++) {const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,1-v,1-u);}
   return mesh(parent,'Photograph-derived brand mark',geometry,material,position);
 }
 function pipeModel(material,bundled=true,flared=true) {
@@ -100,9 +104,10 @@ function pipeModel(material,bundled=true,flared=true) {
   for(const [x,y,z] of offsets) {
     openTube(group,'Hollow pipe',.245,.204,3.8,material,[x,y,z]);
     if(flared) openTube(group,'Socket mouth',.27,.235,.36,material,[x,y+1.73,z]);
-    const ink=material===pale||material===ivory?brand.clone():brand;
+    const ink=brand.clone();
     ink.color.set(material===pale||material===ivory?'#30444b':'#ffffff');
-    const marking=brandBand(group,.247,.13,[x,y+.15,z],ink);
+    ink.emissiveIntensity=material===pale||material===ivory?0:.15;
+    const marking=brandBand(group,.247,.78,[x,y+.15,z],ink);
     // The original printed brand is repeated along the pipe, as in the photograph.
     const second=marking.clone(); second.position.y-=.95; group.add(second);
   }
@@ -156,22 +161,23 @@ function endCap() {
 }
 function adapter(metal=true,female=false) {
   const group=new THREE.Group();
-  openTube(group,'CPVC socket body',.49,.37,1.1,ivory,[0,-.26,0]);
-  mesh(group,'Hexagonal wrench grip',lathe([[.36,-.12],[.56,-.12],[.56,.12],[.36,.12],[.36,-.12]],6),female?ivory:metal?brass:ivory,[0,.36,0]);
-  const insertMaterial=female?steel:metal?brass:ivory;
-  openTube(group,female?'Female threaded insert':'Male threaded spigot',female?.42:.4,female?.32:.3,.62,insertMaterial,[0,.62,0]);
-  for(let i=0;i<9;i++) {
-    const ring=mesh(group,'Thread crest',new THREE.TorusGeometry(female?.323:.405,.012,6,48),insertMaterial,[0,.37+i*.06,0]);
-    ring.rotation.x=Math.PI/2;
-  }
   if(female) {
-    openTube(group,'Ribbed outer collar',.51,.42,.9,ivory,[0,.42,0]);
+    mesh(group,'Compact female adapter body',lathe([[.35,-.64],[.45,-.64],[.47,-.6],[.47,-.25],[.505,-.2],[.505,.57],[.48,.62],[.4,.62],[.4,.13],[.35,.13],[.35,-.64]]),ivory);
+    openTube(group,'Recessed metal female insert',.398,.325,.43,steel,[0,.38,0]);
+    for(let i=0;i<8;i++) mesh(group,'Internal female thread',new THREE.TorusGeometry(.327,.012,6,48),steel,[0,.2+i*.05,0]).rotation.x=Math.PI/2;
     for(let i=0;i<8;i++) {
       const a=i*Math.PI/4;
-      const rib=mesh(group,'Moulded grip rib',new THREE.BoxGeometry(.055,.65,.07),ivory,[Math.sin(a)*.51,.3,Math.cos(a)*.51]); rib.rotation.y=a;
+      const rib=mesh(group,'Moulded grip rib',new RoundedBoxGeometry(.055,.64,.065,2,.01),ivory,[Math.sin(a)*.51,.12,Math.cos(a)*.51]); rib.rotation.y=a;
     }
     group.rotation.z=Math.PI/2;
+    return group;
   }
+  openTube(group,'Short CPVC socket body',.49,.37,.74,ivory,[0,-.22,0]);
+  const insertMaterial=metal?brass:ivory;
+  mesh(group,'Hexagonal wrench grip',lathe([[.33,-.1],[.56,-.1],[.56,.1],[.33,.1],[.33,-.1]],6),insertMaterial,[0,.2,0]);
+  openTube(group,'Male threaded spigot',.4,.3,.48,insertMaterial,[0,.48,0]);
+  for(let i=0;i<8;i++) mesh(group,'Thread crest',new THREE.TorusGeometry(.405,.012,6,48),insertMaterial,[0,.285+i*.058,0]).rotation.x=Math.PI/2;
+  group.rotation.z=metal?0:Math.PI/2;
   return group;
 }
 // Blend the moulded junction as one hollow wall, rather than intersecting tubes.
@@ -199,6 +205,114 @@ function junctionGeometry(cross) {
   geometry.setIndex(new THREE.BufferAttribute(field.geometry.index.array.slice(0,field._indexCount),1));
   geometry.scale(extent,extent,extent);field.geometry.dispose();
   return geometry;
+}
+// A continuous outer moulding and connected inner bores for unequal/angled arms.
+function tubeJunction(segments) {
+  const size=88,extent=1.55,field=new MarchingCubes(size,grey,false,false,115000);
+  field.isolation=0;
+  const arms=segments.map(({from,to,radius})=>{
+    const axis=new THREE.Vector3(...to).sub(new THREE.Vector3(...from));
+    const half=axis.length()/2;axis.normalize();
+    return {centre:from.map((v,i)=>(v+to[i])/2),axis:axis.toArray(),half,radius};
+  });
+  const blend=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;};
+  const distance=(x,y,z,arm,radius,extension)=>{
+    const dx=x-arm.centre[0],dy=y-arm.centre[1],dz=z-arm.centre[2];
+    const axial=dx*arm.axis[0]+dy*arm.axis[1]+dz*arm.axis[2];
+    const radial=Math.sqrt(Math.max(0,dx*dx+dy*dy+dz*dz-axial*axial))-radius;
+    const cap=Math.abs(axial)-arm.half-extension;
+    return Math.min(Math.max(radial,cap),0)+Math.hypot(Math.max(radial,0),Math.max(cap,0));
+  };
+  for(let z=0;z<size;z++) for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+    const px=(x/size*2-1)*extent,py=(y/size*2-1)*extent,pz=(z/size*2-1)*extent;
+    let outer=10,inner=10;
+    for(const arm of arms) {
+      outer=blend(outer,distance(px,py,pz,arm,arm.radius,0),.15);
+      inner=blend(inner,distance(px,py,pz,arm,arm.radius*.79,.14),.08);
+    }
+    field.field[z*size*size+y*size+x]=-Math.max(outer,-inner);
+  }
+  field.update();
+  const geometry=new THREE.BufferGeometry();
+  for(const name of ['position','normal']) geometry.setAttribute(name,new THREE.BufferAttribute(field.geometry.getAttribute(name).array.slice(0,field._vertexCount*3),3));
+  geometry.setIndex(new THREE.BufferAttribute(field.geometry.index.array.slice(0,field._indexCount),1));
+  geometry.scale(extent,extent,extent);field.geometry.dispose();return geometry;
+}
+function swrSocket(parent,end,direction,radius,material=grey) {
+  const group=new THREE.Group();parent.add(group);
+  const axis=new THREE.Vector3(...direction).normalize();
+  group.position.fromArray(end).addScaledVector(axis,-.15);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+  const r=radius;
+  mesh(group,'Stepped SWR socket and recessed pipe seat',lathe([[r*.79,-.25],[r,-.25],[r*1.02,-.23],[r*1.15,-.17],[r*1.15,.12],[r*1.18,.14],[r*1.18,.21],[r*.99,.21],[r*.99,-.04],[r*.79,-.12],[r*.79,-.25]]),material);
+  mesh(group,'Fine socket rim',new THREE.TorusGeometry(r*1.17,.013,8,64),material,[0,.17,0]).rotation.x=Math.PI/2;
+}
+function inspectionCap(parent,position,direction,radius=.34,material=grey) {
+  const group=new THREE.Group();parent.add(group);group.position.fromArray(position);
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...direction).normalize());
+  mesh(group,'Closed removable inspection cover',new THREE.CylinderGeometry(radius,radius,.14,64),material,[0,.025,0]);
+  for(let i=0;i<8;i++) {
+    const angle=i*Math.PI/4;
+    const rib=mesh(group,'Cover grip rib',new RoundedBoxGeometry(.045,.14,.075,2,.008),material,[Math.sin(angle)*radius,.03,Math.cos(angle)*radius]);rib.rotation.y=angle;
+  }
+  mesh(group,'Cover cross grip',new RoundedBoxGeometry(radius*1.05,.045,.06,2,.01),material,[0,.115,0]);
+  mesh(group,'Cover cross grip',new RoundedBoxGeometry(.06,.045,radius*1.05,2,.01),material,[0,.115,0]);
+}
+function inspectionFitting(kind) {
+  const group=new THREE.Group();
+  const segments=[{from:[0,-1,0],to:[0,1,0],radius:.43}];
+  const sockets=[{end:[0,1,0],direction:[0,1,0],radius:.43}];
+  const branch=(end,radius,closed=false)=>{
+    const direction=new THREE.Vector3(...end).normalize().toArray();
+    segments.push({from:[0,0,0],to:end,radius});
+    if(closed) inspectionCap(group,end,direction,radius*1.1);
+    else sockets.push({end,direction,radius});
+  };
+  if(kind==='double-door') {branch([-1.08,0,0],.43);branch([1.08,0,0],.43);inspectionCap(group,[0,0,.47],[0,0,1]);}
+  if(kind==='single-door') {branch([-.85,.03,0],.25);branch([.77,.03,0],.34,true);}
+  if(kind==='cleaning') branch([.67,.02,0],.32,true);
+  if(kind==='reducer-tee') branch([-.87,.02,0],.25);
+  if(kind==='y'||kind==='y-door') branch([-.86,.86,0],.29);
+  if(kind==='y-door') branch([.61,.05,0],.26,true);
+  mesh(group,'Continuous hollow SWR body',tubeJunction(segments),grey);
+  for(const socket of sockets) swrSocket(group,socket.end,socket.direction,socket.radius);
+  return group;
+}
+function reducingTee() {
+  const group=new THREE.Group();
+  mesh(group,'Smooth unequal CPVC tee',tubeJunction([{from:[-1.02,0,0],to:[1.02,0,0],radius:.42},{from:[0,0,0],to:[0,-.86,0],radius:.28}]),ivory);
+  openTube(group,'Reduced branch socket lip',.292,.22,.13,ivory,[0,-.78,0]);return group;
+}
+function ballValve() {
+  const group=new THREE.Group();
+  const body=mesh(group,'Open CPVC ball valve body',lathe([[.3,-.86],[.4,-.86],[.43,-.79],[.43,-.48],[.46,-.38],[.46,.36],[.4,.44],[.4,.82],[.3,.82],[.3,-.86]]),ivory);body.rotation.z=-Math.PI/2;
+  for(let i=0;i<8;i++) {
+    const angle=i*Math.PI/4;
+    const rib=mesh(group,'Socket grip rib',new RoundedBoxGeometry(.31,.045,.06,2,.008),ivory,[.64,Math.sin(angle)*.4,Math.cos(angle)*.4]);rib.rotation.x=-angle;
+  }
+  mesh(group,'Blue valve spindle',new THREE.CylinderGeometry(.145,.145,.3,48),blue,[0,.53,0]);
+  mesh(group,'Blue quarter-turn handle',new RoundedBoxGeometry(1.45,.13,.24,3,.045),blue,[0,.75,0]);
+  mesh(group,'Handle centre boss',new THREE.CylinderGeometry(.2,.2,.14,48),blue,[0,.76,0]);return group;
+}
+function endPlug() {
+  const group=new THREE.Group(),seal=new THREE.MeshStandardMaterial({name:'Black sealing washer',color:'#29292a',roughness:.85});
+  mesh(group,'Hollow CPVC plug socket',lathe([[.27,-.63],[.44,-.63],[.44,-.22],[.5,-.18],[.5,.05],[.34,.08],[.34,.58],[.25,.58],[.25,-.05],[.27,-.05],[.27,-.63]],64),ivory);
+  mesh(group,'Hexagonal plug wrench flats',lathe([[.27,-.11],[.49,-.11],[.49,.11],[.27,.11],[.27,-.11]],6),ivory,[0,-.38,0]);
+  mesh(group,'Black sealing ring',new THREE.TorusGeometry(.49,.036,10,64),seal,[0,.035,0]).rotation.x=Math.PI/2;
+  for(let i=0;i<8;i++) mesh(group,'Male thread crest',new THREE.TorusGeometry(.345,.013,6,48),ivory,[0,.14+i*.056,0]).rotation.x=Math.PI/2;
+  group.rotation.z=-Math.PI/2;return group;
+}
+function cpvcClip() {
+  const group=new THREE.Group(),shape=new THREE.Shape();
+  shape.moveTo(-.62,-.38);shape.lineTo(-.62,0);shape.absarc(0,0,.62,Math.PI,0,true);shape.lineTo(.62,-.38);shape.lineTo(.48,-.38);shape.lineTo(.48,0);shape.absarc(0,0,.48,0,Math.PI,false);shape.lineTo(-.48,-.38);shape.closePath();
+  mesh(group,'Moulded ivory pipe retaining arch',new THREE.ExtrudeGeometry(shape,{depth:.27,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2,steps:1,curveSegments:48}),ivory);
+  mesh(group,'Raised arch moulding',new THREE.TorusGeometry(.55,.035,8,64,Math.PI),ivory,[0,0,.28]);
+  for(const side of [-1,1]) {
+    const foot=new THREE.Shape();foot.absellipse(0,0,.26,.19,0,Math.PI*2,false);foot.closePath();
+    const hole=new THREE.Path();hole.absarc(side*.055,0,.045,0,Math.PI*2,true);foot.holes.push(hole);
+    const plate=mesh(group,'Mounting foot with screw hole',new THREE.ExtrudeGeometry(foot,{depth:.055,bevelEnabled:true,bevelSize:.025,bevelThickness:.012,bevelSegments:2,steps:1,curveSegments:16}),ivory,[side*.67,-.4,.13]);plate.rotation.x=Math.PI/2;
+  }
+  return group;
 }
 function fitting(material=grey,{cross=false,door=false,plain=false}={}) {
   const group=new THREE.Group();
@@ -228,13 +342,15 @@ function pTrap() {
 }
 function grille(square=false) {
   const group=new THREE.Group(),shape=new THREE.Shape();
-  if(square) {shape.moveTo(-1.1,-1.1);shape.lineTo(1.1,-1.1);shape.lineTo(1.1,1.1);shape.lineTo(-1.1,1.1);shape.closePath();}
+  if(square) {shape.moveTo(-1.1,-1.1);shape.lineTo(1.1,-1.1);shape.lineTo(1.1,-.11);shape.absarc(1.1,0,.11,-Math.PI/2,Math.PI/2,true);shape.lineTo(1.1,1.1);shape.lineTo(-1.1,1.1);shape.closePath();}
   else shape.absarc(0,0,1,0,Math.PI*2,false);
-  for(let x=-3;x<=3;x++) for(let y=-3;y<=3;y++) {
-    if(Math.hypot(x*.24,y*.24)>.78) continue;
-    const hole=new THREE.Path();hole.absarc(x*.24,y*.24,.071,0,Math.PI*2,true);shape.holes.push(hole);
+  // The two source grilles both have 44 holes in eight staggered-width rows.
+  for(let x=-3.5;x<=3.5;x++) for(let y=-3.5;y<=3.5;y++) {
+    if(Math.hypot(x,y)>3.6) continue;
+    const hole=new THREE.Path();hole.absarc(x*.215,y*.215,square?.068:.061,0,Math.PI*2,true);shape.holes.push(hole);
   }
-  mesh(group,'Perforated drain grille',new THREE.ExtrudeGeometry(shape,{depth:.075,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1,steps:1,curveSegments:12}),grey);
+  const face=new THREE.ExtrudeGeometry(shape,{depth:.065,bevelEnabled:true,bevelSize:.01,bevelThickness:.01,bevelSegments:1,steps:1,curveSegments:12});
+  mesh(group,'44-hole drain grille with flat moulded face',face,grey);
   if(square) mesh(group,'Round grille surround',new THREE.TorusGeometry(.91,.025,8,64),grey,[0,0,.085]);
   else mesh(group,'Raised grille rim',new THREE.TorusGeometry(.96,.035,8,64),grey,[0,0,.085]);
   return group;
@@ -301,16 +417,27 @@ const definitions=[
   ['pvc-single-tee','PVC Single Tee','PVC Fittings','pvc-single-tee',()=>fitting(grey),'products-v2/pvc-single-tee.png',[1,.5,2.8]],
   ['pvc-double-tee','PVC Double Tee','PVC Fittings','pvc-double-tee',()=>fitting(grey,{cross:true}),'products-v2/pvc-double-tee.png',[.4,.6,2.8]],
   ['pvc-p-trap','PVC P Trap','PVC Fittings','pvc-p-trap',pTrap,'products-v2/pvc-p-trap.png',[.4,.6,2.8]],
-  ['pvc-square-tile-jali','PVC Square Tile with Jali','PVC Fittings','pvc-square-jali',()=>grille(true),'products-v2/pvc-square-tile-jali.png',[.3,.4,2]],
-  ['pvc-round-jali','PVC Round Jali','PVC Fittings','pvc-round-jali',()=>grille(false),'products-v2/pvc-round-jali.png',[.3,.4,2]],
+  ['pvc-square-tile-jali','PVC Square Tile with Jali','PVC Fittings','pvc-square-jali',()=>grille(true),'products-v2/pvc-square-tile-jali.png',[.05,1.7,2]],
+  ['pvc-round-jali','PVC Round Jali','PVC Fittings','pvc-round-jali',()=>grille(false),'products-v2/pvc-round-jali.png',[1.1,-.6,1.8]],
   ['pvc-metal-clip','PVC Metal Pipe Clip','PVC Fittings','pvc-metal-clip',metalClip,'products-v2/pvc-metal-clip.png',[.3,.4,2]],
+  ['cpvc-reducing-tee','CPVC Reducer Tee','CPVC Fittings','cpvc-reducing-tee',reducingTee,'products-v2/cpvc-reducing-tee.png',[-.7,-1.1,2.6]],
+  ['cpvc-ball-valve','CPVC Ball Valve','CPVC Fittings','cpvc-ball-valve',ballValve,'products-v2/cpvc-ball-valve.png',[-1.2,.75,2.6]],
+  ['cpvc-end-plug','CPVC End Plug','CPVC Fittings','cpvc-end-plug',endPlug,'products-v2/cpvc-end-plug.png',[-1.1,.7,2]],
+  ['cpvc-pipe-clip','CPVC Metal Pipe Clip','CPVC Fittings','cpvc-pipe-clip',cpvcClip,'products-v2/cpvc-pipe-clip.png',[1,.7,2.8]],
+  ['pvc-single-tee-door','PVC Single Tee Door','PVC Fittings','pvc-single-tee-door',()=>inspectionFitting('single-door'),'products-v2/pvc-single-tee-door.png',[-.6,.5,2.6]],
+  ['pvc-double-tee-door','PVC Double Tee (With Door)','PVC Fittings','pvc-double-tee-door',()=>inspectionFitting('double-door'),'products-v2/swr-double-tee-door.png',[.65,.6,2.8]],
+  ['pvc-cleaning-pipe','PVC Cleaning Pipe','PVC Fittings','pvc-cleaning-pipe',()=>inspectionFitting('cleaning'),'products-v2/pvc-cleaning-pipe.png',[1.2,.6,2.8]],
+  ['pvc-reducer-tee','PVC Reducer Tee','PVC Fittings','pvc-reducer-tee',()=>inspectionFitting('reducer-tee'),'products-v2/pvc-reducer-tee.png',[-1.1,.65,2.8]],
+  ['pvc-single-y','PVC Single "Y"','PVC Fittings','pvc-single-y',()=>inspectionFitting('y'),'products-v2/pvc-single-y.png',[-.5,.6,2.8]],
+  ['pvc-reducer-y','PVC Reducer "Y"','PVC Fittings','pvc-single-y',()=>inspectionFitting('y'),'products-v2/pvc-single-y.png',[-.5,.6,2.8]],
+  ['pvc-single-y-door','PVC Single "Y" (With Door)','PVC Fittings','pvc-single-y-door',()=>inspectionFitting('y-door'),'products-v2/pvc-single-y-door.png',[-.4,.7,2.8]],
 ];
 const catalogue=[],written=new Map();
 for (const [id,label,category,name,create,photo,viewFrom] of definitions) {
   const reference='/images/'+photo;
   await readFile(new URL('../public'+reference,import.meta.url));
   if(written.has(name)) { catalogue.push({...written.get(name),id,label,category,reference,viewFrom}); continue; }
-  const group=create(); group.name=label; group.userData={reference,illustrative:true,geometryVersion:2,units:'relative; not to scale'};
+  const group=create(); group.name=label; group.userData={reference,illustrative:true,geometryVersion:3,units:'relative; not to scale'};
   group.updateMatrixWorld(true);
   let binary=Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true}));
   let labelled=false;group.traverse(part=>{if(part.material?.name==='Brand mark') labelled=true;});

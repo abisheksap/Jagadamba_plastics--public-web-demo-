@@ -10,7 +10,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.18,
       1.8
     ],
-    "src": "/models/green-tank.glb?v=d753b3c66a"
+    "src": "/models/green-tank.glb?v=a4261a6bc6"
   },
   {
     "id": "cpvc-elbow-90",
@@ -22,7 +22,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.35,
       2
     ],
-    "src": "/models/cpvc-elbow-90.glb?v=40201e2380"
+    "src": "/models/cpvc-elbow-90.glb?v=3513739dfa"
   },
   {
     "id": "cpvc-coupler",
@@ -34,7 +34,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.12,
       2.6
     ],
-    "src": "/models/cpvc-coupler.glb?v=d5f2d62ed8"
+    "src": "/models/cpvc-coupler.glb?v=f0921ee3ca"
   },
   {
     "id": "black-tank",
@@ -46,7 +46,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.18,
       1.8
     ],
-    "src": "/models/black-tank.glb?v=28b47c398b"
+    "src": "/models/black-tank.glb?v=55a72e794d"
   },
   {
     "id": "borewell-casing-pipe",
@@ -58,7 +58,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/borewell-pipe.glb?v=651ddf4896"
+    "src": "/models/borewell-pipe.glb?v=4e74f8dc84"
   },
   {
     "id": "ug-drainage-pipe",
@@ -70,7 +70,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/drainage-pipe.glb?v=2858cb6671"
+    "src": "/models/drainage-pipe.glb?v=06213ba5c3"
   },
   {
     "id": "pvc-pipe",
@@ -82,7 +82,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/pvc-pipe-bundle.glb?v=a586b2a72f"
+    "src": "/models/pvc-pipe-bundle.glb?v=14e979ac58"
   },
   {
     "id": "pvc-pipe-commercial",
@@ -94,7 +94,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/pvc-pipe-bundle.glb?v=a586b2a72f"
+    "src": "/models/pvc-pipe-bundle.glb?v=14e979ac58"
   },
   {
     "id": "hdpe-pipe",
@@ -106,7 +106,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/hdpe-pipe-bundle.glb?v=56d692ad75"
+    "src": "/models/hdpe-pipe-bundle.glb?v=e56ce5361b"
   },
   {
     "id": "cpvc-pipe-sdr11",
@@ -118,7 +118,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.14,
       2
     ],
-    "src": "/models/cpvc-pipe-bundle.glb?v=49f0554d2f"
+    "src": "/models/cpvc-pipe-bundle.glb?v=b82ffdc6a3"
   },
   {
     "id": "cpvc-elbow-45",
@@ -130,7 +130,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.35,
       2
     ],
-    "src": "/models/cpvc-elbow-45.glb?v=a087c8482b"
+    "src": "/models/cpvc-elbow-45.glb?v=f5606c6d2e"
   },
   {
     "id": "cpvc-reducer-bush",
@@ -142,7 +142,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.9,
       1.8
     ],
-    "src": "/models/cpvc-reducer-bush.glb?v=7c2ecd8d94"
+    "src": "/models/cpvc-reducer-bush.glb?v=51863f9dcf"
   },
   {
     "id": "cpvc-mta-brass",
@@ -154,7 +154,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-brass.glb?v=b739a96567"
+    "src": "/models/cpvc-mta-brass.glb?v=e3505fd076"
   },
   {
     "id": "cpvc-mta-hex-brass",
@@ -166,7 +166,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-brass.glb?v=b739a96567"
+    "src": "/models/cpvc-mta-brass.glb?v=e3505fd076"
   },
   {
     "id": "cpvc-fta",
@@ -178,7 +178,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=860e4d4760"
+    "src": "/models/cpvc-fta.glb?v=5e639fc827"
   },
   {
     "id": "cpvc-fta-brass",
@@ -190,7 +190,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=860e4d4760"
+    "src": "/models/cpvc-fta.glb?v=5e639fc827"
   },
   {
     "id": "cpvc-fta-hex-brass",
@@ -202,7 +202,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=860e4d4760"
+    "src": "/models/cpvc-fta.glb?v=5e639fc827"
   },
   {
     "id": "cpvc-male-adapter-plastic",
@@ -214,7 +214,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-plastic.glb?v=71cd4e21e5"
+    "src": "/models/cpvc-mta-plastic.glb?v=344ff9863f"
   },
   {
     "id": "pvc-coupler",
@@ -226,7 +226,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2
     ],
-    "src": "/models/pvc-coupler.glb?v=4e81d97ed4"
+    "src": "/models/pvc-coupler.glb?v=0da0848e9a"
   },
   {
     "id": "pvc-end-cap",
@@ -238,7 +238,7 @@ export const PRODUCT_MODEL_CATALOG = [
       1.2,
       1.8
     ],
-    "src": "/models/pvc-end-cap.glb?v=74c20bf029"
+    "src": "/models/pvc-end-cap.glb?v=22e3db5102"
   },
   {
     "id": "pvc-bend-45",
@@ -250,7 +250,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.35,
       2
     ],
-    "src": "/models/pvc-bend-45.glb?v=5287178c3b"
+    "src": "/models/pvc-bend-45.glb?v=1f9eac5d1c"
   },
   {
     "id": "cpvc-cross-tee",
@@ -262,7 +262,7 @@ export const PRODUCT_MODEL_CATALOG = [
       1.3,
       2.8
     ],
-    "src": "/models/cpvc-cross-tee.glb?v=a2f72ca03a"
+    "src": "/models/cpvc-cross-tee.glb?v=2a51305ad3"
   },
   {
     "id": "pvc-single-tee",
@@ -274,7 +274,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.5,
       2.8
     ],
-    "src": "/models/pvc-single-tee.glb?v=95735d14b4"
+    "src": "/models/pvc-single-tee.glb?v=3395be1a2e"
   },
   {
     "id": "pvc-double-tee",
@@ -286,7 +286,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2.8
     ],
-    "src": "/models/pvc-double-tee.glb?v=6bb6d7bd9b"
+    "src": "/models/pvc-double-tee.glb?v=901a996ec0"
   },
   {
     "id": "pvc-p-trap",
@@ -298,7 +298,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2.8
     ],
-    "src": "/models/pvc-p-trap.glb?v=b48b1be011"
+    "src": "/models/pvc-p-trap.glb?v=37aa8dd23b"
   },
   {
     "id": "pvc-square-tile-jali",
@@ -306,11 +306,11 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Fittings",
     "reference": "/images/products-v2/pvc-square-tile-jali.png",
     "viewFrom": [
-      0.3,
-      0.4,
+      0.05,
+      1.7,
       2
     ],
-    "src": "/models/pvc-square-jali.glb?v=6a39a09624"
+    "src": "/models/pvc-square-jali.glb?v=e6557efeb7"
   },
   {
     "id": "pvc-round-jali",
@@ -318,11 +318,11 @@ export const PRODUCT_MODEL_CATALOG = [
     "category": "PVC Fittings",
     "reference": "/images/products-v2/pvc-round-jali.png",
     "viewFrom": [
-      0.3,
-      0.4,
-      2
+      1.1,
+      -0.6,
+      1.8
     ],
-    "src": "/models/pvc-round-jali.glb?v=126b4a1ccb"
+    "src": "/models/pvc-round-jali.glb?v=8faf1493f6"
   },
   {
     "id": "pvc-metal-clip",
@@ -334,6 +334,138 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2
     ],
-    "src": "/models/pvc-metal-clip.glb?v=8d7a80a055"
+    "src": "/models/pvc-metal-clip.glb?v=a09002c514"
+  },
+  {
+    "id": "cpvc-reducing-tee",
+    "label": "CPVC Reducer Tee",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-reducing-tee.png",
+    "viewFrom": [
+      -0.7,
+      -1.1,
+      2.6
+    ],
+    "src": "/models/cpvc-reducing-tee.glb?v=ce358de849"
+  },
+  {
+    "id": "cpvc-ball-valve",
+    "label": "CPVC Ball Valve",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-ball-valve.png",
+    "viewFrom": [
+      -1.2,
+      0.75,
+      2.6
+    ],
+    "src": "/models/cpvc-ball-valve.glb?v=0f26c398d7"
+  },
+  {
+    "id": "cpvc-end-plug",
+    "label": "CPVC End Plug",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-end-plug.png",
+    "viewFrom": [
+      -1.1,
+      0.7,
+      2
+    ],
+    "src": "/models/cpvc-end-plug.glb?v=47c6bf1bf9"
+  },
+  {
+    "id": "cpvc-pipe-clip",
+    "label": "CPVC Metal Pipe Clip",
+    "category": "CPVC Fittings",
+    "reference": "/images/products-v2/cpvc-pipe-clip.png",
+    "viewFrom": [
+      1,
+      0.7,
+      2.8
+    ],
+    "src": "/models/cpvc-pipe-clip.glb?v=a30ae4e6c9"
+  },
+  {
+    "id": "pvc-single-tee-door",
+    "label": "PVC Single Tee Door",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-single-tee-door.png",
+    "viewFrom": [
+      -0.6,
+      0.5,
+      2.6
+    ],
+    "src": "/models/pvc-single-tee-door.glb?v=bc93871df2"
+  },
+  {
+    "id": "pvc-double-tee-door",
+    "label": "PVC Double Tee (With Door)",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/swr-double-tee-door.png",
+    "viewFrom": [
+      0.65,
+      0.6,
+      2.8
+    ],
+    "src": "/models/pvc-double-tee-door.glb?v=2a428b0300"
+  },
+  {
+    "id": "pvc-cleaning-pipe",
+    "label": "PVC Cleaning Pipe",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-cleaning-pipe.png",
+    "viewFrom": [
+      1.2,
+      0.6,
+      2.8
+    ],
+    "src": "/models/pvc-cleaning-pipe.glb?v=4134176c3b"
+  },
+  {
+    "id": "pvc-reducer-tee",
+    "label": "PVC Reducer Tee",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-reducer-tee.png",
+    "viewFrom": [
+      -1.1,
+      0.65,
+      2.8
+    ],
+    "src": "/models/pvc-reducer-tee.glb?v=66b89458d0"
+  },
+  {
+    "id": "pvc-single-y",
+    "label": "PVC Single \"Y\"",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-single-y.png",
+    "viewFrom": [
+      -0.5,
+      0.6,
+      2.8
+    ],
+    "src": "/models/pvc-single-y.glb?v=9f7cd29d9f"
+  },
+  {
+    "id": "pvc-reducer-y",
+    "label": "PVC Reducer \"Y\"",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-single-y.png",
+    "viewFrom": [
+      -0.5,
+      0.6,
+      2.8
+    ],
+    "src": "/models/pvc-single-y.glb?v=9f7cd29d9f"
+  },
+  {
+    "id": "pvc-single-y-door",
+    "label": "PVC Single \"Y\" (With Door)",
+    "category": "PVC Fittings",
+    "reference": "/images/products-v2/pvc-single-y-door.png",
+    "viewFrom": [
+      -0.4,
+      0.7,
+      2.8
+    ],
+    "src": "/models/pvc-single-y-door.glb?v=b0bf75f6c4"
   }
 ] as const;
