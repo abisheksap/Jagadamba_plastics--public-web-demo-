@@ -1,22 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PILOT_MODEL_IDS, productModelFor } from '../src/data/productModels';
+import { PRODUCT_MODEL_IDS, productModelFor } from '../src/data/productModels';
+import { PRODUCT_MODEL_CATALOG } from '../src/data/productModelCatalog';
 import { productImageFor } from '../src/data/productImages';
 import { SEED_PRODUCTS } from '../src/data/seedCatalog';
 
 describe('shipped product models',()=>{
-  it('finds the same three models after Convex assigns database IDs',()=>{
-    const hosted=SEED_PRODUCTS.map((product,index)=>({...product,id:'database-id-'+index}));
+  it('matches supported photo references after Convex assigns database IDs',()=>{
+    const hosted=SEED_PRODUCTS.map((product,index)=>({...product,id:'database-id-'+index,image:productImageFor(product)}));
     const supported=hosted.filter(product=>productModelFor(product));
-    expect(supported.map(product=>product.name).sort()).toEqual(['CPVC Coupler','CPVC Elbow 90','Jagadamba Water Tank']);
+    expect(supported.map(product=>product.name).sort()).toEqual(PRODUCT_MODEL_CATALOG.filter(entry=>hosted.some(product=>product.name===entry.label)).map(entry=>entry.label).sort());
+    expect(supported.length).toBeGreaterThan(20);
     expect(productModelFor({id:'db-reducer',name:'CPVC Reducer (Coupler)',category:'CPVC Fittings'})).toBeUndefined();
     expect(productModelFor({id:'db-pvc',name:'CPVC Coupler',category:'PVC Fittings'})).toBeUndefined();
   });
   it('offers 3D only for products with self-contained GLB meshes',()=>{
     expect(productModelFor({id:'unmodelled-product'})).toBeUndefined();
-    for(const id of PILOT_MODEL_IDS) {
+    for(const id of PRODUCT_MODEL_IDS) {
       const model=productModelFor({id})!;
-      const bytes=readFileSync('public'+model.src);
+      const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
       expect(bytes.readUInt32LE(0)).toBe(0x46546c67);
       expect(bytes.readUInt32LE(4)).toBe(2);
       expect(bytes.readUInt32LE(8)).toBe(bytes.length);
@@ -32,6 +34,16 @@ describe('shipped product models',()=>{
         expect(position.max.every(Number.isFinite)).toBe(true);
       }
     }
+  });
+  it('does not pair a replaced photo or unrelated product with an existing mesh',()=>{
+    for(const entry of PRODUCT_MODEL_CATALOG) {
+      const product={id:'hosted-id',name:entry.label,category:entry.category,image:entry.reference};
+      expect(productModelFor(product)?.reference).toBe(entry.reference);
+      expect(productModelFor({...product,image:'https://example.com/new-product.png'})).toBeUndefined();
+      expect(productModelFor({...product,image:'/images/products-v2/unrelated.png'})).toBeUndefined();
+    }
+    expect(productModelFor({id:'cpvc-elbow-90',name:'CPVC End Cap',category:'CPVC Fittings'})).toBeUndefined();
+    expect(productModelFor({id:'hosted',name:'  CPVC   Elbow 90° ',category:'CPVC Fittings'})).toBe(productModelFor({id:'cpvc-elbow-90'}));
   });
   it('corrects the legacy elbow photo for the socket coupler, preserving uploaded photos',()=>{
     expect(productImageFor({id:'cpvc-coupler',image:'/images/products-v2/cpvc-coupler.png'})).toBe('/images/products-v2/cpvc-socket-coupler.png');

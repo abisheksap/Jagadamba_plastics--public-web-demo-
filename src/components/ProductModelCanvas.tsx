@@ -125,15 +125,6 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         let box=new THREE.Box3().setFromObject(root);
         root.scale.setScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
         box=new THREE.Box3().setFromObject(root); root.position.sub(box.getCenter(new THREE.Vector3()));
-        const grain=new Uint8Array(64*64*4);
-        for(let i=0;i<64*64;i++) { const value=185+((Math.imul(i+1,1664525)+1013904223)>>>24)%28; grain.set([value,value,value,255],i*4); }
-        const surface=new THREE.DataTexture(grain,64,64); surface.wrapS=surface.wrapT=THREE.RepeatWrapping; surface.repeat.set(14,14); surface.needsUpdate=true;
-        root.traverse(child=>{
-          if(!(child instanceof THREE.Mesh)) return;
-          for(const material of Array.isArray(child.material)?child.material:[child.material]) {
-            if(material instanceof THREE.MeshStandardMaterial && material.name!=='Brand mark') { material.bumpMap=surface; material.bumpScale=.002; material.roughness=.48; }
-          }
-        });
         scene.add(root); box=new THREE.Box3().setFromObject(root); floor.position.y=box.min.y-.015;
         radius=box.getBoundingSphere(new THREE.Sphere()).radius; resize(); hasModel=true;
         setStatus('ready'); invalidate();
@@ -157,6 +148,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       <ProductImage src={image} alt={name} /><p>3D couldn’t load on this device. You can still explore the product photo.</p>
       <button type="button" onClick={()=>setAttempt(value=>value+1)}>Try 3D again</button>
     </div>}
+    {status==='ready' && <figure className="model-reference"><ProductImage src={image} alt={'Original photo of '+name}/><figcaption>Original photo</figcaption></figure>}
     <div className="model-tools" aria-label="3D view controls">
       <span id={instructions}>Drag to rotate · Scroll or pinch to zoom<span className="sr-only">. Keyboard: arrow keys rotate, plus and minus zoom, R resets.</span></span>
       <div>

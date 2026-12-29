@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useEffect, useId, useRef, useState } from 'r
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { PILOT_MODEL_IDS, productModelFor } from '../data/productModels';
+import { FEATURED_MODEL_IDS, productModelFor } from '../data/productModels';
 import { useSiteData } from '../data/SiteDataProvider';
 import type { Product } from '../data/types';
 import { ProductImage } from './ProductImage';
@@ -78,13 +78,17 @@ export function ProductMedia({ product, priority=false }: { product: Product; pr
 
 export function Product3DFeature() {
   const {products}=useSiteData();
-  const available=PILOT_MODEL_IDS.flatMap(id=>{ const model=productModelFor({id}); const p=products.find(item=>productModelFor(item)===model); return p?[p]:[]; });
-  const [selected,setSelected]=useState(PILOT_MODEL_IDS[0]);
-  const product=available.find(item=>item.id===selected)??available[0];
+  const available=products.filter(item=>productModelFor(item));
+  const featured=FEATURED_MODEL_IDS.flatMap(id=>{ const model=productModelFor({id}); const p=available.find(item=>productModelFor(item)===model); return p?[p]:[]; });
+  const categories=[...new Set(available.map(item=>item.category))];
+  const [selected,setSelected]=useState('');
+  const pickerId=useId();
+  const product=available.find(item=>item.id===selected)??featured[0]??available[0];
   if(!product) return null;
   return <section id="product-3d" className="product-3d-feature" aria-labelledby="product-3d-title"><div className="wrap product-3d-feature-grid">
-    <div className="product-3d-feature-copy"><span className="model-feature-label"><CubeIcon/>Interactive product studio</span><h2 id="product-3d-title">Real products.<br/>A new perspective.</h2><p>Meet three of our products in 3D. Choose a real product photo, then tap <strong>View in 3D</strong> to rotate, zoom and take a closer look.</p>
-      <div className="model-product-picker" role="group" aria-label="Choose a product to explore">{available.map(item=><button type="button" key={item.id} aria-pressed={product.id===item.id} onClick={()=>setSelected(item.id)}><ProductImage src={item.image} alt=""/><span>{productModelFor(item)?.label}</span><span aria-hidden="true">↗</span></button>)}</div>
+    <div className="product-3d-feature-copy"><span className="model-feature-label"><CubeIcon/>Interactive product studio</span><h2 id="product-3d-title">Real products.<br/>A new perspective.</h2><p>Explore {available.length} products in 3D. Start with the original photo, then rotate and zoom to see the product from another angle.</p>
+      <div className="model-catalogue-picker"><label htmlFor={pickerId}>Choose a product</label><select id={pickerId} value={product.id} onChange={event=>setSelected(event.target.value)}>{categories.map(category=><optgroup key={category} label={category}>{available.filter(item=>item.category===category).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}</select></div>
+      <div className="model-product-picker" role="group" aria-label="Featured products to explore">{featured.map(item=><button type="button" key={item.id} aria-pressed={product.id===item.id} onClick={()=>setSelected(item.id)}><ProductImage src={item.image} alt=""/><span>{productModelFor(item)?.label}</span></button>)}</div>
       <Link className="model-detail-link" to={'/products/'+product.id}>View sizes & specifications <span aria-hidden="true">↗</span></Link>
     </div><ProductMedia product={product} key={product.id}/>
   </div></section>;

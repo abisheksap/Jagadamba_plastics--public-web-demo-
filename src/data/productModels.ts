@@ -1,22 +1,20 @@
-export interface ProductModel { src: string; label: string; viewFrom?: [number, number, number] }
+import { PRODUCT_MODEL_CATALOG } from './productModelCatalog';
 
-// Only products with a shipped mesh get a 3D control.
-const MODELS: Record<string, ProductModel> = {
-  'water-tank': { src: '/models/green-tank.glb', label: 'Green water tank' },
-  'cpvc-elbow-90': { src: '/models/cpvc-elbow-90.glb', label: '90° CPVC elbow', viewFrom: [1, .5, 1.4] },
-  'cpvc-coupler': { src: '/models/cpvc-coupler.glb', label: 'CPVC socket coupler', viewFrom: [1.25, .55, 1.25] },
-};
+export interface ProductModel { src: string; label: string; reference: string; viewFrom?: [number, number, number] }
+
+const MODELS: Record<string, ProductModel> = Object.fromEntries(PRODUCT_MODEL_CATALOG.map(entry=>[entry.id,{src:entry.src,label:entry.label,reference:entry.reference,viewFrom:[...entry.viewFrom] as [number,number,number]}]));
 export const PILOT_MODEL_IDS = ['water-tank', 'cpvc-elbow-90', 'cpvc-coupler'];
-const CATALOG_IDENTITIES: Record<string, {name:string;category:string}> = {
-  'water-tank':{name:'jagadamba water tank',category:'Water Tank'},
-  'cpvc-elbow-90':{name:'cpvc elbow 90',category:'CPVC Fittings'},
-  'cpvc-coupler':{name:'cpvc coupler',category:'CPVC Fittings'},
-};
-export function productModelFor(product: { id: string; name?:string; category?:string }): ProductModel | undefined {
-  if(MODELS[product.id]) return MODELS[product.id];
-  // Convex assigns fresh database IDs when the catalogue is seeded. Match only
-  // these exact catalogue identities, keeping similar fittings out of the pilot.
-  const name=product.name?.trim().toLowerCase().replace(/°/g,'').replace(/\s+/g,' ');
-  const key=PILOT_MODEL_IDS.find(id=>CATALOG_IDENTITIES[id].name===name && CATALOG_IDENTITIES[id].category===product.category);
-  return key ? MODELS[key] : undefined;
+export const PRODUCT_MODEL_IDS = PRODUCT_MODEL_CATALOG.map(entry=>entry.id);
+export const FEATURED_MODEL_IDS = [...PILOT_MODEL_IDS,'black-tank','borewell-casing-pipe','pvc-coupler'];
+const normalize=(name:string)=>name.trim().toLowerCase().replace(/°/g,'').replace(/\s+/g,' ');
+
+export function productModelFor(product: { id: string; name?:string; category?:string; image?:string }): ProductModel | undefined {
+  const entry=product.name && product.category
+    ? PRODUCT_MODEL_CATALOG.find(item=>normalize(item.label)===normalize(product.name!) && item.category===product.category)
+    : PRODUCT_MODEL_CATALOG.find(item=>item.id===product.id);
+  if(!entry) return undefined;
+  // A changed/uploaded photo may represent a different product. Never pair it
+  // automatically with an old mesh, or use a similar-looking catalogue entry.
+  if(product.image && ![entry.reference,entry.reference.replace('/products-v2/','/products/')].includes(product.image)) return undefined;
+  return MODELS[entry.id];
 }

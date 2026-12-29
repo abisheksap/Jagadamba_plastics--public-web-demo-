@@ -11,7 +11,8 @@
 :root .showcase-viewport .showcase-orbit .orbit-chip:hover,
 :root .showcase-viewport .showcase-orbit.scattered .orbit-chip:nth-child(odd) { position: absolute; left: 0; top: 0; margin: 0; transform: translate(var(--tx),var(--ty)) translate(-50%,-50%) rotate(var(--rot)) scale(var(--chip-scale)); transition: none; animation: none; z-index: calc(20 + var(--z)); will-change: transform; }
 :root .showcase-viewport .orbit-chip .chip-disc { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; transition: transform .25s var(--ease); }
-:root .showcase-viewport .orbit-chip img { display: block; width: 100%; height: 100%; object-fit: contain; transform: none; filter: drop-shadow(0 10px 6px #153b5526); }
+:root .showcase-viewport .orbit-chip img { display: block; width: 100%; height: 100%; object-fit: contain; transform: none; filter: drop-shadow(0 2px 1.5px #153b5520); }
+:root .showcase-viewport .chip-disc::before { content: ''; position: absolute; left: 12%; bottom: -2px; width: 76%; height: 4px; border-radius: 50%; background: #21425724; filter: blur(2px); z-index: -1; }
 :root .showcase-viewport .orbit-chip:hover .chip-disc, :root .showcase-viewport .orbit-chip:focus-visible .chip-disc { transform: scale(1.045); }
 :root .showcase-viewport .orbit-chip:focus-visible { outline: 2px solid #d52d3f; outline-offset: 5px; }
 :root .showcase-viewport .orbit-chip .chip-label { bottom: -28px; padding: 6px 9px; border-radius: 5px; background: #102b46; color: white; font: 10px var(--font-body); box-shadow: 0 4px 12px #102b4620; pointer-events: none; }

@@ -126,8 +126,8 @@ export function defaultChipSize(product: Product, className = productChipClass(p
   return { w: 76, h: 76 };
 }
 
-/** Standing products behind two curved, seated rows, like a family photograph. */
-export function arrangeHeroChips(products: Product[]): HeroChip[] {
+/** The first arc layout is recognized only to upgrade untouched saved layouts. */
+function previousArcPortrait(products: Product[]): HeroChip[] {
   const tanks = products.filter(p => p.category === "Water Tank");
   const pipes = products.filter(p => ["HDPE Pipe", "PVC Pipe", "CPVC Pipe"].includes(p.category));
   const fittings = products.filter(p => !tanks.includes(p) && !pipes.includes(p));
@@ -157,6 +157,59 @@ export function arrangeHeroChips(products: Product[]): HeroChip[] {
       const arc=Math.sqrt(Math.max(0,1-seat*seat));
       result.push({ productId:product.id, bx:round(seat*halfWidth), by:round(42+row*66+(59+row*29)*arc-size.h/2), z:3+row });
     }
+  }
+  return result;
+}
+
+/** Compact, bottom-aligned rows: tall centre, paired pipe wings, seated fittings. */
+export function arrangeHeroChips(products: Product[]): HeroChip[] {
+  const tanks = products.filter(product => product.category === 'Water Tank');
+  const pipes = products.filter(product => ['HDPE Pipe', 'PVC Pipe', 'CPVC Pipe'].includes(product.category));
+  const fittings = products.filter(product => !tanks.includes(product) && !pipes.includes(product));
+  const result: HeroChip[] = [];
+  const place = (product: Product, x: number, bottom: number, height: number, z: number, maxWidth = Infinity) => {
+    const natural = defaultChipSize(product);
+    const scale = Math.min(height / natural.h, maxWidth / natural.w);
+    const w = Math.round(natural.w * scale), h = Math.round(natural.h * scale);
+    result.push({productId:product.id,bx:round(x),by:round(bottom-h/2),w,h,z});
+  };
+  tanks.forEach((product,index) => place(product,(index-(tanks.length-1)/2)*129,0,180,2));
+  const centrePipe = pipes.length % 2 ? pipes.find(product => product.category === 'CPVC Pipe') ?? pipes[pipes.length-1] : undefined;
+  if(centrePipe) place(centrePipe,0,-12,tanks.length ? 224 : 205,1);
+  pipes.filter(product => product !== centrePipe).forEach((product,index) => {
+    const layer = Math.floor(index/2);
+    const side = index%2 ? 1 : -1;
+    const x = side*((tanks.length ? tanks.length*64 : 0)+28+layer*46);
+    place(product,x,layer*10,210-layer*22,1);
+  });
+  const rows = Math.ceil(fittings.length/7);
+  let offset=0;
+  for(let row=0;row<rows;row++) {
+    const count = row===0 ? fittings.length-(rows-1)*7 : 7;
+    const seated = fittings.slice(offset,offset+count);
+    offset+=count;
+    const height=rows===1 ? 76 : 74+row*6;
+    const widths=seated.map(product=>{const size=defaultChipSize(product);return Math.round(size.w*Math.min(height/size.h,82/size.w));});
+    const gap=-4;
+    const total=widths.reduce((sum,width)=>sum+width,0)+gap*Math.max(0,count-1);
+    let left=-total/2;
+    seated.forEach((product,index)=>{
+      const x=left+widths[index]/2;
+      const seat=count===1 ? 0 : x/(total/2);
+      const bottom=40+row*53+(18+row*6)*(1-seat*seat);
+      place(product,x,bottom,height,3+row,82);
+      left+=widths[index]+gap;
+    });
+  }
+  return result;
+}
+
+/** Fill the shipped group with complementary silhouettes, keeping manual selections intact. */
+function completePortraitGroup(products: Product[], selected: Product[]): Product[] {
+  const result=[...selected];
+  for(const name of ['HDPE PE100 Pipe','CPVC Reducer Bush','PVC End Cap']) {
+    const product=products.find(item=>item.name.toLowerCase()===name.toLowerCase());
+    if(product && !result.some(item=>item.id===product.id) && result.length<24) result.push(product);
   }
   return result;
 }
@@ -195,17 +248,22 @@ export function buildDefaultHeroChips(products: Product[]): HeroChip[] {
     extra += 1;
   }
   const selected = chips.flatMap(chip => { const product = products.find(p => p.id===chip.productId); return product ? [product] : []; });
-  return arrangeHeroChips(selected);
+  return arrangeHeroChips(completePortraitGroup(products,selected));
 }
 
 /** `undefined` means use defaults; a saved layout with zero chips stays empty. */
 export function resolveShowcaseItems(products: Product[], layout?: HeroChipLayout): ShowcaseItem[] {
   let source = layout === undefined ? buildDefaultHeroChips(products) : layout.chips;
   const byId = new Map(products.map((product) => [product.id, product]));
+  if(layout && source.length>=3) {
+    const selected=source.flatMap(chip=>{const product=byId.get(chip.productId);return product?[product]:[];});
+    const previous=new Map(previousArcPortrait(selected).map(chip=>[chip.productId,chip]));
+    if(source.every(chip=>{const old=previous.get(chip.productId);return old && chip.w===undefined && chip.h===undefined && chip.z===old.z && Math.abs(chip.bx-old.bx)<.1 && Math.abs(chip.by-old.by)<.1;})) source=arrangeHeroChips(completePortraitGroup(products,selected));
+  }
   if(layout && layout.composition!=='family-arc' && source.length>=3) {
     const selected=source.flatMap(chip=>{const product=byId.get(chip.productId);return product?[product]:[];});
     const previous=new Map(previousRowPortrait(selected).map(chip=>[chip.productId,chip]));
-    if(source.every(chip=>{const old=previous.get(chip.productId);return old && chip.w===undefined && chip.h===undefined && chip.z===old.z && Math.abs(chip.bx-old.bx)<.1 && Math.abs(chip.by-old.by)<.1;})) source=arrangeHeroChips(selected);
+    if(source.every(chip=>{const old=previous.get(chip.productId);return old && chip.w===undefined && chip.h===undefined && chip.z===old.z && Math.abs(chip.bx-old.bx)<.1 && Math.abs(chip.by-old.by)<.1;})) source=arrangeHeroChips(completePortraitGroup(products,selected));
   }
   // Upgrade the shipped legacy portrait, including saved subsets, without moving custom layouts.
   if (layout && layout.imageBounds !== "trimmed" && source.length >= 8) {
@@ -214,7 +272,7 @@ export function resolveShowcaseItems(products: Product[], layout?: HeroChipLayou
       const slot = product && DEFAULT_SLOTS.find(item => product.name.toLowerCase().includes(item.match));
       return slot && Math.abs(chip.bx-slot.bx)<1 && Math.abs(chip.by-slot.by)<1;
     });
-    if (legacy.length/source.length >= .85) source = arrangeHeroChips(source.flatMap(chip => { const product=byId.get(chip.productId); return product?[product]:[]; }));
+    if (legacy.length/source.length >= .85) source = arrangeHeroChips(completePortraitGroup(products,source.flatMap(chip => { const product=byId.get(chip.productId); return product?[product]:[]; })));
   }
   const used = new Set<string>();
   const items: ShowcaseItem[] = [];

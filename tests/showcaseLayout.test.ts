@@ -14,31 +14,35 @@ describe("home product arranger layout", () => {
   it("poses the catalogue in curved seated rows with visible, layered silhouettes", () => {
     const items = resolveShowcaseItems(SEED_PRODUCTS);
     expect(items.length).toBeGreaterThanOrEqual(19);
+    expect(items.map(item=>item.product.name)).toEqual(expect.arrayContaining(['HDPE PE100 Pipe','CPVC Reducer Bush','PVC End Cap']));
+    let overlappingPairs=0;
     for (let a=0; a<items.length; a++) {
-      const first=items[a], firstSize=defaultChipSize(first.product);
+      const first=items[a], firstSize={w:first.w!,h:first.h!};
       for (let b=a+1; b<items.length; b++) {
-        const second=items[b], secondSize=defaultChipSize(second.product);
+        const second=items[b], secondSize={w:second.w!,h:second.h!};
         const overlapX=Math.max(0,Math.min(first.bx+firstSize.w/2,second.bx+secondSize.w/2)-Math.max(first.bx-firstSize.w/2,second.bx-secondSize.w/2));
         const overlapY=Math.max(0,Math.min(first.by+firstSize.h/2,second.by+secondSize.h/2)-Math.max(first.by-firstSize.h/2,second.by-secondSize.h/2));
+        if(overlapX*overlapY>0) overlappingPairs++;
         expect(overlapX*overlapY/Math.min(firstSize.w*firstSize.h,secondSize.w*secondSize.h)).toBeLessThan(.6);
       }
     }
+    expect(overlappingPairs).toBeGreaterThan(5);
     const tanks=items.filter(item=>item.product.category==='Water Tank');
     expect(tanks.every(item=>Math.abs(item.bx)<=72 && item.z===2)).toBe(true);
     const seated=items.filter(item=>item.className==='chip-round');
     expect(new Set(seated.map(item=>item.z))).toEqual(new Set([3,4]));
     for(const depth of [3,4]) {
       const row=seated.filter(item=>item.z===depth).sort((a,b)=>a.bx-b.bx);
-      const baselines=row.map(item=>item.by+defaultChipSize(item.product).h/2);
-      expect(baselines[Math.floor(row.length/2)]-baselines[0]).toBeGreaterThan(40);
-      expect(Math.abs(row[0].bx+row.at(-1)!.bx)).toBeLessThan(1);
+      const baselines=row.map(item=>item.by+item.h!/2);
+      expect(baselines[Math.floor(row.length/2)]-baselines[0]).toBeGreaterThan(8);
+      expect(Math.abs(row[0].bx-row[0].w!/2+row.at(-1)!.bx+row.at(-1)!.w!/2)).toBeLessThan(1);
     }
   });
 
   it('migrates untouched automatic rows while keeping a hand-edited arrangement',()=>{
     const chips=[{productId:'tank',bx:0,by:-105,z:2},{productId:'pipe',bx:-192,by:-101,z:1},{productId:'fitting',bx:0,by:38,z:3}];
     const layout:HeroChipLayout={version:1,imageBounds:'trimmed',chips};
-    expect(resolveShowcaseItems(products,layout)[0].by).toBe(-83);
+    expect(resolveShowcaseItems(products,layout)[0].by).toBe(-90);
     const custom={...layout,chips:chips.map((chip,index)=>index===0?{...chip,bx:9}:chip)};
     expect(resolveShowcaseItems(products,custom).map(({productId,bx,by,z})=>({productId,bx,by,z}))).toEqual(custom.chips);
     const layered={...layout,chips:chips.map((chip,index)=>index===0?{...chip,z:8}:chip)};
@@ -54,11 +58,16 @@ describe("home product arranger layout", () => {
     }
   });
 
-  it("auto-arranges only the chosen products and removes stale manual sizes", () => {
+  it("auto-arranges only the chosen products with proportional recommended sizes", () => {
     const selected=SEED_PRODUCTS.filter(product=>['water-tank','cpvc-coupler','cpvc-elbow-90'].includes(product.id));
     const arranged=arrangeHeroChips(selected);
     expect(arranged.map(chip=>chip.productId).sort()).toEqual(selected.map(p=>p.id).sort());
-    expect(arranged.every(chip=>chip.w===undefined && chip.h===undefined)).toBe(true);
+    for(const chip of arranged) {
+      const size=defaultChipSize(selected.find(product=>product.id===chip.productId)!);
+      expect(chip.w).toBeGreaterThan(0);
+      expect(chip.h).toBeGreaterThan(0);
+      expect(Math.abs(chip.w!/chip.h!-size.w/size.h)).toBeLessThan(.04);
+    }
   });
 
   it("upgrades the old shipped composition but preserves saved custom positions", () => {
