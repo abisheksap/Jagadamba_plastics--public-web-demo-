@@ -2,7 +2,9 @@ services:
   - type: web
     name: jagadamba-plastics-public-web-demo
     runtime: static
-    buildCommand: npm ci && npm run build
+    # Vite and TypeScript are build tools in devDependencies. Install them even
+    # when the dashboard defines NODE_ENV=production or NPM_CONFIG_PRODUCTION.
+    buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: ./dist
     envVars:
       - key: NODE_VERSION

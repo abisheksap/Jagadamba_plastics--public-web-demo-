@@ -34,16 +34,29 @@ Build command `npm run build`, output folder `dist`. Ready-made config is includ
 
 - **Vercel**: `vercel.json`. **Netlify**: `netlify.toml`. **Cloudflare Pages**: `public/_headers` and
   `public/_redirects` (no extra setup).
-- Use Render only for a compatible backend service. The Render address above is a frontend URL, not a
-  Convex backend URL and cannot be used as `VITE_CONVEX_URL`.
-- They add the single-page-app fallback, a strict Content-Security-Policy, clickjacking and HTTPS headers,
+- **Render**: `render.yaml` defines a Static Site for this frontend, with build command
+  `npm ci --include=dev && npm run build` and publish directory `dist`. A dashboard-created service must
+  also be a Static Site; this repository has no Node server or `npm start` command. The Render frontend
+  address cannot be used as `VITE_CONVEX_URL`; that variable must point to the separate Convex deployment.
+- The Vercel, Netlify and Cloudflare configurations add the single-page-app fallback, a strict Content-Security-Policy, clickjacking and HTTPS headers,
   long caching for hashed files, and `noindex` for `/admin`.
 - If you use a custom Convex domain, add it to `connect-src` in the three header files.
+
+### Render failures and uptime monitors
+
+Open the failing deploy's build log before changing settings. Check its service type, repository, branch,
+root directory, Node version and build command against `render.yaml`. The blueprint file only controls
+services connected to that blueprint; it does not change a separately created dashboard service.
+
+This frontend is generated static content. Its deployment does not start a backend process. The Convex
+functions are deployed separately in step 1. An external monitor must target the service it is intended
+to check; monitoring Vercel or a static Render frontend does not send requests to a separate backend.
+A successful ping cannot repair a failed build. No scheduled keep-alive job is included in this repository.
 
 ## 3. Check before going live
 
 ```bash
-npm run check          # typecheck + 21 server tests + release checks on the production build
+npm run check          # typecheck + tests + release checks on the production build
 python tests/browser/run_all.py   # optional browser tests (pip install playwright; playwright install chromium)
 ```
 
