@@ -13,6 +13,8 @@ Each GLB is self-contained and includes its display materials. Tanks and pipes r
 
 Satin plastic finishes use restrained clearcoat, with distinct cream fittings, tan CPVC pipe, neutral grey PVC, and reflective brass/steel. Crease-aware normals keep socket lips and reducer shoulders sharp while radial walls remain smooth. The reducer bush has a photo-matched thin flange, wider bore and shallow wordmark around the visible top annulus; the PVC reducer carries its wordmark on its conical shoulder. The viewer adds a small local moulded-surface texture and a baked softbox environment, with no external lighting download.
 
+Cut pipe and socket ends have flat annular faces with small edge breaks proportional to the wall thickness. The reducer bush has a flat flange face and straight outer band, and PVC socket collars have distinct planar steps. Crease normals separate these faces from their cylindrical walls while preserving the photographed curves of bends and tank shoulders.
+
 The viewer renders above screen resolution within a fixed pixel budget, with multisample antialiasing and a restrained detail pass. Detail enhancement is limited to opaque interiors and existing local colours to avoid bright outlines or colour shifts. Tone mapping runs once at final output. Devices without float colour targets retain the native renderer. All rendering, including the detail pass, stops while the view is idle.
 
 Shapes use relative units. Hidden surfaces, wall thicknesses, and proportions are estimated from a single view. These are illustrative catalogue models, not dimensioned CAD or representations of a specific purchasable size. Product specifications remain authoritative.

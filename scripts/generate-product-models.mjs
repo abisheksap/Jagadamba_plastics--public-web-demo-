@@ -70,7 +70,8 @@ function tank(material=green) {
 }
 function socket() {
   const group = new THREE.Group(); group.name = 'CPVC socket coupler';
-  const profile = [[.574,-1.05],[.646,-1.05],[.657,-1.035],[.66,-1.01],[.66,1.01],[.657,1.035],[.646,1.05],[.574,1.05],[.56,1.025],[.56,.07],[.53,.07],[.53,-.07],[.56,-.07],[.56,-1.025],[.574,-1.05]];
+  // Flat annular cut ends with a tiny edge break, as in the supplied photo.
+  const profile = [[.564,-1.05],[.656,-1.05],[.66,-1.046],[.66,1.046],[.656,1.05],[.564,1.05],[.56,1.046],[.56,.07],[.53,.07],[.53,-.07],[.56,-.07],[.56,-1.046],[.564,-1.05]];
   mesh(group,'Hollow socket with internal pipe stop',lathe(profile),ivory).rotation.z = Math.PI/2;
   return group;
 }
@@ -99,8 +100,10 @@ function elbow() {
 }
 
 function openTube(parent,name,outer,inner,length,material,position=[0,0,0],axis='y') {
-  const end=length/2;
-  const part=mesh(parent,name,lathe([[inner,-end],[outer-.012,-end],[outer,-end+.012],[outer,end-.012],[outer-.012,end],[inner,end],[inner,-end]]),material,position);
+  const end=length/2,edgeBreak=Math.min(.003,(outer-inner)*.08);
+  // Preserve the broad flat cut face, especially on thin-wall pipe. A fixed
+  // large chamfer consumed much of its wall and made the ends look rolled.
+  const part=mesh(parent,name,lathe([[inner,-end],[outer-edgeBreak,-end],[outer,-end+edgeBreak],[outer,end-edgeBreak],[outer-edgeBreak,end],[inner,end],[inner,-end]]),material,position);
   if(axis==='x') part.rotation.z=-Math.PI/2;
   return part;
 }
@@ -202,27 +205,29 @@ function bend45(material=ivory,collared=false) {
     const end=path.getPoint(1),direction=path.getTangent(1);
     const collar=openTube(group,'Flared SWR socket',.455,.396,.36,material,end.clone().addScaledVector(direction,-.14).toArray());
     collar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
-    const bead=mesh(group,'Socket moulding ring',new THREE.TorusGeometry(.455,.015,8,48),material,end.clone().addScaledVector(direction,-.04).toArray());
-    bead.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
+    const bead=mesh(group,'Socket moulding ring',lathe([[.44,-.015],[.47,-.015],[.47,.015],[.44,.015],[.44,-.015]],80),material,end.clone().addScaledVector(direction,-.04).toArray());
+    bead.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
   }
   return group;
 }
 function pvcCoupler() {
   const group=new THREE.Group();
   const material=grey.clone();material.name='Photograph grey PVC socket';
-  const profile=[[.5,-.81],[.59,-.81],[.625,-.78],[.625,-.61],[.616,-.59],[.616,-.55],[.595,-.52],[.55,-.47],[.55,.47],[.595,.52],[.616,.55],[.616,.59],[.625,.61],[.625,.78],[.605,.81],[.57,.81],[.57,.9],[.555,.92],[.5,.92],[.5,.54],[.475,.49],[.475,-.49],[.5,-.54],[.5,-.81]];
+  // The reference collars have straight outer bands and single conical
+  // shoulders, with narrow edge breaks rather than a chain of rounded steps.
+  const profile=[[.5,-.81],[.622,-.81],[.625,-.807],[.625,-.61],[.622,-.607],[.616,-.607],[.616,-.55],[.55,-.49],[.55,.49],[.616,.55],[.616,.607],[.622,.607],[.625,.61],[.625,.807],[.622,.81],[.57,.81],[.57,.917],[.567,.92],[.5,.92],[.5,.54],[.475,.49],[.475,-.49],[.5,-.54],[.5,-.81]];
   mesh(group,'Double socket with raised open lip and recessed pipe seats',lathe(profile,96),material);
   const seal=new THREE.MeshStandardMaterial({name:'Pale internal socket sealing ring',color:'#c6ca9c',roughness:.72});
   mesh(group,'Visible recessed sealing ring',lathe([[.46,.83],[.501,.83],[.501,.855],[.46,.855],[.46,.83]],80),seal);
-  for(const y of [-.49,.49]) mesh(group,'Fine moulded shoulder line',new THREE.TorusGeometry(.555,.006,8,80),material,[0,y,0]).rotation.x=Math.PI/2;
+  for(const y of [-.49,.49]) mesh(group,'Fine moulded shoulder line',lathe([[.55,-.003],[.561,-.003],[.561,.003],[.55,.003],[.55,-.003]],80),material,[0,y,0]);
   group.scale.set(1.055,1,1.055);
   return group;
 }
 function reducerBush() {
   const group=new THREE.Group();
-  // The supplied bush has a broad, thin flange and a generous chamfered bore.
-  // Closely spaced profile points soften its moulded edges without a sharp lip.
-  const profile=[[.35,-.58],[.465,-.58],[.487,-.57],[.499,-.548],[.502,-.515],[.502,.40],[.505,.425],[.52,.435],[.58,.435],[.593,.442],[.602,.458],[.605,.478],[.605,.533],[.600,.550],[.586,.564],[.569,.571],[.39,.571],[.375,.567],[.362,.554],[.357,.536],[.35,.49],[.345,-.54],[.35,-.58]];
+  // The photo has a flat flange face, straight outer band and distinct corners.
+  // Keep only a narrow edge break rather than a rolled, pillow-shaped rim.
+  const profile=[[.35,-.58],[.482,-.58],[.488,-.574],[.502,.429],[.508,.435],[.599,.435],[.605,.441],[.605,.565],[.599,.571],[.382,.571],[.357,.546],[.35,.49],[.345,-.574],[.35,-.58]];
   mesh(group,'Open reducing bush',lathe(profile,128),ivory);
   return group;
 }
@@ -240,7 +245,7 @@ function adapter(metal=true,female=false) {
     helicalThread(group,'Continuous internal female thread',.327,.2,.55,7,steel,.012,true);
     for(let i=0;i<8;i++) {
       const a=i*Math.PI/4;
-      const rib=mesh(group,'Moulded grip rib',new RoundedBoxGeometry(.055,.64,.065,2,.01),ivory,[Math.sin(a)*.51,.12,Math.cos(a)*.51]); rib.rotation.y=a;
+      const rib=mesh(group,'Moulded grip rib',new RoundedBoxGeometry(.055,.64,.065,2,.003),ivory,[Math.sin(a)*.51,.12,Math.cos(a)*.51]); rib.rotation.y=a;
     }
     group.rotation.z=Math.PI/2;
     return group;
@@ -250,7 +255,7 @@ function adapter(metal=true,female=false) {
     openTube(group,'Stepped socket shoulder',.505,.37,.12,ivory,[0,.095,0]);
     for(let i=0;i<8;i++) {
       const a=i*Math.PI/4;
-      const rib=mesh(group,'Shallow longitudinal socket grip',new RoundedBoxGeometry(.035,.51,.025,2,.008),ivory,[Math.sin(a)*.491,-.3,Math.cos(a)*.491]);rib.rotation.y=a;
+      const rib=mesh(group,'Shallow longitudinal socket grip',new RoundedBoxGeometry(.035,.51,.025,2,.002),ivory,[Math.sin(a)*.491,-.3,Math.cos(a)*.491]);rib.rotation.y=a;
     }
   }
   const insertMaterial=metal?brass:ivory;
@@ -325,7 +330,8 @@ function swrSocket(parent,end,direction,radius,material=grey) {
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
   const r=radius;
   mesh(group,'Stepped SWR socket and recessed pipe seat',lathe([[r*.79,-.25],[r,-.25],[r*1.02,-.23],[r*1.15,-.17],[r*1.15,.12],[r*1.18,.14],[r*1.18,.21],[r*.99,.21],[r*.99,-.04],[r*.79,-.12],[r*.79,-.25]]),material);
-  mesh(group,'Fine socket rim',new THREE.TorusGeometry(r*1.17,.013,8,64),material,[0,.17,0]).rotation.x=Math.PI/2;
+  const rimInner=r*1.17-.013,rimOuter=r*1.17+.013;
+  mesh(group,'Fine socket rim',lathe([[rimInner,-.013],[rimOuter,-.013],[rimOuter,.013],[rimInner,.013],[rimInner,-.013]],96),material,[0,.17,0]);
   openTube(group,'Recessed socket sealing ring',r*.995,r*.92,.025,socketSeal,[0,.145,0]);
 }
 function inspectionCap(parent,position,direction,radius=.34,material=grey) {

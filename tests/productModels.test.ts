@@ -4,7 +4,7 @@ import { PRODUCT_MODEL_IDS, productModelFor } from '../src/data/productModels';
 import { PRODUCT_MODEL_CATALOG } from '../src/data/productModelCatalog';
 import { productImageFor } from '../src/data/productImages';
 import { SEED_PRODUCTS } from '../src/data/seedCatalog';
-import { DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
+import { DoubleSide, Mesh, Raycaster, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 describe('shipped product models',()=>{
@@ -195,9 +195,16 @@ describe('shipped product models',()=>{
     for(const x of [0,.333]) {
       expect(new Raycaster(new Vector3(x,2,0),new Vector3(0,-1,0),0,4).intersectObject(scene,true)).toHaveLength(0);
     }
-    const flange=new Raycaster(new Vector3(.47,2,0),new Vector3(0,-1,0)).intersectObject(scene,true)[0];
-    expect(flange.point.y).toBeCloseTo(.571,3);
-    expect(flange.normal!.y).toBeGreaterThan(.98);
+    for(const radius of [.47,.585]) {
+      const flange=new Raycaster(new Vector3(radius,2,0),new Vector3(0,-1,0)).intersectObject(scene,true)[0];
+      expect(flange.point.y).toBeCloseTo(.571,3);
+      expect(flange.normal!.y).toBeGreaterThan(.98);
+    }
+    for(const y of [.50,.55]) {
+      const band=new Raycaster(new Vector3(.8,y,0),new Vector3(-1,0,0),0,.3).intersectObject(scene,true)[0];
+      expect(band.point.x).toBeCloseTo(.605,3);
+      expect(band.normal!.x).toBeGreaterThan(.998);
+    }
     let mark:Mesh|undefined;
     scene.traverse(part=>{if(part instanceof Mesh&&part.userData.branding)mark=part;});
     expect(mark).toBeDefined();
@@ -208,6 +215,42 @@ describe('shipped product models',()=>{
       expect(radius).toBeLessThan(.569);
       expect(positions.getY(i)).toBeGreaterThan(.569);
       expect(positions.getY(i)).toBeLessThan(.574);
+    }
+  });
+  it('keeps the CPVC coupler annular ends flat almost to their outer edges',async()=>{
+    const bytes=readFileSync('public'+new URL(productModelFor({id:'cpvc-coupler'})!.src,'http://local').pathname);
+    const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    const body=scene.getObjectByName('Hollow_socket_with_internal_pipe_stop') as Mesh;
+    expect(body).toBeDefined();scene.updateMatrixWorld(true);
+    for(const side of [-1,1]) {
+      const origin=body.localToWorld(new Vector3(.65,side*1.2,0));
+      const direction=new Vector3(0,-side,0).transformDirection(body.matrixWorld);
+      const end=new Raycaster(origin,direction,0,.3).intersectObject(body,false)[0];
+      expect(body.worldToLocal(end.point.clone()).y).toBeCloseTo(side*1.05,3);
+      expect(end.normal!.y*side).toBeGreaterThan(.98);
+    }
+    const origin=body.localToWorld(new Vector3(0,1.2,0));
+    const direction=new Vector3(0,-1,0).transformDirection(body.matrixWorld);
+    expect(new Raycaster(origin,direction,0,2.4).intersectObject(scene,true)).toHaveLength(0);
+  });
+  it('retains flat-cut single-pipe ends with only a narrow manufacturing edge break',async()=>{
+    for(const id of ['pvc-pipe','cpvc-pipe-sdr11','hdpe-pipe']) {
+      const bytes=readFileSync('public'+new URL(productModelFor({id})!.detail!.src,'http://local').pathname);
+      // Texture pixels are checked separately; these probes only need the shipped geometry.
+      const loader=new GLTFLoader().register(()=>({name:'geometry-only',loadTexture:async()=>new Texture()}));
+      const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+      const pipe=scene.getObjectByName('Straight_hollow_pipe') as Mesh;
+      expect(pipe,id).toBeDefined();scene.updateMatrixWorld(true);
+      for(const side of [-1,1]) {
+        const origin=pipe.localToWorld(new Vector3(.24,side*2,0));
+        const direction=new Vector3(0,-side,0).transformDirection(pipe.matrixWorld);
+        const end=new Raycaster(origin,direction,0,.2).intersectObject(pipe,false)[0];
+        expect(pipe.worldToLocal(end.point.clone()).y,id).toBeCloseTo(side*1.9,3);
+        expect(end.normal!.y*side,id).toBeGreaterThan(.98);
+      }
+      const origin=pipe.localToWorld(new Vector3(0,2,0));
+      const direction=new Vector3(0,-1,0).transformDirection(pipe.matrixWorld);
+      expect(new Raycaster(origin,direction,0,4).intersectObject(pipe,false),id).toHaveLength(0);
     }
   });
   it('preserves the PVC reducer shoulder plane without smoothing it into its cylinders',async()=>{
