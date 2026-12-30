@@ -221,7 +221,7 @@
 .explorer-add { min-height: 42px; padding: 12px; border: 0; border-radius: 8px; color: #fff; background: #102b46; }
 .explorer-add:hover { color: #fff; background: #234967; padding-inline: 12px; }
 .explorer-add.is-added { color: #245f8e; background: #e8f1f7; }
-:root[data-theme="heritage-cream"] #main :is(.leader-card,.r-card-future,.atlas-card,.glass-card,.p-card-future) { background: #fff; border-color: #dfe8ef; }
+:root[data-theme="heritage-cream"] #main :is(.leader-card,.r-card-future,.atlas-card,.glass-card:not(.stat-card-future),.p-card-future) { background: #fff; border-color: #dfe8ef; }
 :root[data-theme="heritage-cream"] .home-page .about.section-pad { background: #fff; }
 :root .home-page .stats-future { background: #102b46; }
 :root .home-page .cta-band { background: #102b46; border-radius: 22px; border: 1px solid #28465f; }

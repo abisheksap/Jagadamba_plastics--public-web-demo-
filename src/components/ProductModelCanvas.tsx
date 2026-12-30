@@ -38,7 +38,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = .88;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = renderer.domElement;
     canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', name+', interactive 3D model');
@@ -54,12 +54,12 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
     const environment = pmrem.fromScene(room, .04);
-    scene.environment = environment.texture; scene.environmentIntensity = .38; room.dispose(); pmrem.dispose();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x9eacb8, .65));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4,6,5); scene.add(key);
+    scene.environment = environment.texture; scene.environmentIntensity = .8; room.dispose(); pmrem.dispose();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9eacb8, .35));
+    const key = new THREE.DirectionalLight(0xffffff, 1.15); key.position.set(4,6,5); scene.add(key);
     key.castShadow=true; key.shadow.mapSize.set(1024,1024);
     Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:1,far:15});
-    key.shadow.bias=-.0002; key.shadow.normalBias=.015; key.shadow.radius=3;
+    key.shadow.bias=-.0001; key.shadow.normalBias=.004; key.shadow.radius=5;
     key.shadow.camera.updateProjectionMatrix();
     const fill = new THREE.DirectionalLight(0xe9f1fa, .45); fill.position.set(-4,2,-2); scene.add(fill);
     const shadowCanvas=document.createElement('canvas'); shadowCanvas.width=128; shadowCanvas.height=128;
@@ -132,8 +132,9 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         if(!alive) { disposeModel(gltf.scene); return; }
         root=gltf.scene;
         root.traverse(part=>{if(part instanceof THREE.Mesh) {
-          part.castShadow=!(part.material instanceof THREE.Material && part.material.name==='Brand mark');
-          part.receiveShadow=part.userData.selfShadow===true;
+          const printed=part.material instanceof THREE.Material && part.material.name==='Brand mark';
+          part.castShadow=!printed&&!part.userData.branding;
+          part.receiveShadow=!printed;
         }});
         let box=new THREE.Box3().setFromObject(root);
         root.scale.multiplyScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));

@@ -1,5 +1,5 @@
 // Photo-referenced display models, in relative units. Not manufacturing CAD.
-// Regenerate with: npm run models:generate
+// Regenerate all, or selected assets: npm run models:generate -- pvc-end-cap
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -7,6 +7,7 @@ import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createHash } from 'node:crypto';
+import { addEmbeddedBrand } from './product-branding.mjs';
 
 // GLTFExporter uses this browser API to assemble its binary buffers.
 globalThis.FileReader = class {
@@ -17,14 +18,15 @@ const output = new URL('../public/models/', import.meta.url);
 await mkdir(output, { recursive: true });
 const green = new THREE.MeshStandardMaterial({ name: 'Moulded green polyethylene', color: '#009c50', roughness: .48 });
 const lidGreen = new THREE.MeshStandardMaterial({ name: 'Green lid', color: '#008e46', roughness: .43 });
-const ivory = new THREE.MeshStandardMaterial({ name: 'Satin CPVC', color: '#dfc991', roughness: .43 });
-const grey = new THREE.MeshStandardMaterial({ name: 'Grey PVC', color: '#939daa', roughness: .52 });
+const ivory = new THREE.MeshStandardMaterial({ name: 'Satin CPVC', color: '#d1c19d', roughness: .47 });
+const grey = new THREE.MeshStandardMaterial({ name: 'Grey PVC', color: '#a3a8b7', roughness: .46 });
 const black = new THREE.MeshStandardMaterial({ name: 'Black polyethylene', color: '#202022', roughness: .52 });
 const blue = new THREE.MeshStandardMaterial({ name: 'Blue casing pipe', color: '#0871ab', roughness: .46 });
 const orange = new THREE.MeshStandardMaterial({ name: 'Orange drainage pipe', color: '#ed7b06', roughness: .5 });
 const pale = new THREE.MeshStandardMaterial({ name: 'Pale grey PVC pipe', color: '#c8d6dc', roughness: .5 });
 const brass = new THREE.MeshStandardMaterial({ name: 'Brass thread', color: '#bc9146', metalness: .65, roughness: .4 });
 const steel = new THREE.MeshStandardMaterial({ name: 'Steel clip', color: '#a6acb2', metalness: .7, roughness: .42 });
+const socketSeal = new THREE.MeshStandardMaterial({ name: 'Recessed pale olive socket seal', color: '#c6ca9c', roughness: .72 });
 const brand = new THREE.MeshStandardMaterial({ name: 'Brand mark', color: '#ffffff', emissive:'#ffffff', emissiveIntensity:.18, roughness: .7, transparent: true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
 function mesh(parent, name, geometry, material, position = [0, 0, 0]) {
   const part = new THREE.Mesh(geometry, material);
@@ -91,6 +93,14 @@ function openTube(parent,name,outer,inner,length,material,position=[0,0,0],axis=
   const part=mesh(parent,name,lathe([[inner,-end],[outer-.012,-end],[outer,-end+.012],[outer,end-.012],[outer-.012,end],[inner,end],[inner,-end]]),material,position);
   if(axis==='x') part.rotation.z=-Math.PI/2;
   return part;
+}
+function helicalThread(parent,name,radius,start,end,turns,material,crest=.012) {
+  class ThreadPath extends THREE.Curve {
+    getPoint(t,target=new THREE.Vector3()) {
+      const a=t*turns*Math.PI*2;return target.set(Math.cos(a)*radius,start+(end-start)*t,-Math.sin(a)*radius);
+    }
+  }
+  return mesh(parent,name,new THREE.TubeGeometry(new ThreadPath(),Math.ceil(turns*64),crest,6,false),material);
 }
 function brandBand(parent,radius,height,position,material=brand,angle=.9) {
   const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-angle/2,angle);
@@ -172,6 +182,7 @@ function reducerBush() {
 function endCap() {
   const group=new THREE.Group();
   mesh(group,'Closed-bottom PVC end cap',lathe([[0,-.48],[.56,-.48],[.62,-.43],[.64,-.32],[.64,.49],[.54,.49],[.54,-.32],[.5,-.37],[0,-.37]]),grey);
+  group.rotation.set(Math.PI*.62,0,-.35);
   return group;
 }
 function adapter(metal=true,female=false) {
@@ -179,7 +190,7 @@ function adapter(metal=true,female=false) {
   if(female) {
     mesh(group,'Compact female adapter body',lathe([[.35,-.64],[.45,-.64],[.47,-.6],[.47,-.25],[.505,-.2],[.505,.57],[.48,.62],[.4,.62],[.4,.13],[.35,.13],[.35,-.64]]),ivory);
     openTube(group,'Recessed metal female insert',.398,.325,.43,steel,[0,.38,0]);
-    for(let i=0;i<8;i++) mesh(group,'Internal female thread',new THREE.TorusGeometry(.327,.012,6,48),steel,[0,.2+i*.05,0]).rotation.x=Math.PI/2;
+    helicalThread(group,'Continuous internal female thread',.327,.2,.55,7,steel);
     for(let i=0;i<8;i++) {
       const a=i*Math.PI/4;
       const rib=mesh(group,'Moulded grip rib',new RoundedBoxGeometry(.055,.64,.065,2,.01),ivory,[Math.sin(a)*.51,.12,Math.cos(a)*.51]); rib.rotation.y=a;
@@ -188,10 +199,17 @@ function adapter(metal=true,female=false) {
     return group;
   }
   openTube(group,'Short CPVC socket body',.49,.37,.74,ivory,[0,-.22,0]);
+  if(metal) {
+    openTube(group,'Stepped socket shoulder',.505,.37,.12,ivory,[0,.095,0]);
+    for(let i=0;i<8;i++) {
+      const a=i*Math.PI/4;
+      const rib=mesh(group,'Shallow longitudinal socket grip',new RoundedBoxGeometry(.035,.51,.025,2,.008),ivory,[Math.sin(a)*.491,-.3,Math.cos(a)*.491]);rib.rotation.y=a;
+    }
+  }
   const insertMaterial=metal?brass:ivory;
   mesh(group,'Hexagonal wrench grip',lathe([[.33,-.1],[.56,-.1],[.56,.1],[.33,.1],[.33,-.1]],6),insertMaterial,[0,.2,0]);
   openTube(group,'Male threaded spigot',.4,.3,.48,insertMaterial,[0,.48,0]);
-  for(let i=0;i<8;i++) mesh(group,'Thread crest',new THREE.TorusGeometry(.405,.012,6,48),insertMaterial,[0,.285+i*.058,0]).rotation.x=Math.PI/2;
+  helicalThread(group,'Continuous male screw thread',.405,.285,.69,7,insertMaterial);
   group.rotation.z=metal?0:Math.PI/2;
   return group;
 }
@@ -261,6 +279,7 @@ function swrSocket(parent,end,direction,radius,material=grey) {
   const r=radius;
   mesh(group,'Stepped SWR socket and recessed pipe seat',lathe([[r*.79,-.25],[r,-.25],[r*1.02,-.23],[r*1.15,-.17],[r*1.15,.12],[r*1.18,.14],[r*1.18,.21],[r*.99,.21],[r*.99,-.04],[r*.79,-.12],[r*.79,-.25]]),material);
   mesh(group,'Fine socket rim',new THREE.TorusGeometry(r*1.17,.013,8,64),material,[0,.17,0]).rotation.x=Math.PI/2;
+  openTube(group,'Recessed socket sealing ring',r*.995,r*.92,.025,socketSeal,[0,.145,0]);
 }
 function inspectionCap(parent,position,direction,radius=.34,material=grey) {
   const group=new THREE.Group();parent.add(group);group.position.fromArray(position);
@@ -314,7 +333,7 @@ function endPlug() {
   mesh(group,'Hollow CPVC plug socket',lathe([[.27,-.63],[.44,-.63],[.44,-.22],[.5,-.18],[.5,.05],[.34,.08],[.34,.58],[.25,.58],[.25,-.05],[.27,-.05],[.27,-.63]],64),ivory);
   mesh(group,'Hexagonal plug wrench flats',lathe([[.27,-.11],[.49,-.11],[.49,.11],[.27,.11],[.27,-.11]],6),ivory,[0,-.38,0]);
   mesh(group,'Black sealing ring',new THREE.TorusGeometry(.49,.036,10,64),seal,[0,.035,0]).rotation.x=Math.PI/2;
-  for(let i=0;i<8;i++) mesh(group,'Male thread crest',new THREE.TorusGeometry(.345,.013,6,48),ivory,[0,.14+i*.056,0]).rotation.x=Math.PI/2;
+  helicalThread(group,'Continuous plug thread',.345,.14,.53,7,ivory,.013);
   group.rotation.z=-Math.PI/2;return group;
 }
 function cpvcClip() {
@@ -325,7 +344,7 @@ function cpvcClip() {
   for(const side of [-1,1]) {
     const foot=new THREE.Shape();foot.absellipse(0,0,.26,.19,0,Math.PI*2,false);foot.closePath();
     const hole=new THREE.Path();hole.absarc(side*.055,0,.045,0,Math.PI*2,true);foot.holes.push(hole);
-    const plate=mesh(group,'Mounting foot with screw hole',new THREE.ExtrudeGeometry(foot,{depth:.055,bevelEnabled:true,bevelSize:.025,bevelThickness:.012,bevelSegments:2,steps:1,curveSegments:16}),ivory,[side*.67,-.4,.13]);plate.rotation.x=Math.PI/2;
+    const plate=mesh(group,'Mounting foot with screw hole',new THREE.ExtrudeGeometry(foot,{depth:.025,bevelEnabled:true,bevelSize:.012,bevelThickness:.006,bevelSegments:2,steps:1,curveSegments:16}),ivory,[side*.67,-.375,.13]);plate.rotation.x=Math.PI/2;
   }
   return group;
 }
@@ -344,15 +363,15 @@ function concealedValve() {
 }
 function tripleBrassElbow() {
   const group=new THREE.Group();
-  openTube(group,'Horizontal connecting tube',.052,.034,1.81,ivory,[0,-.91,-.13],'x');
-  openTube(group,'Vertical connecting tube',.052,.034,1.82,ivory,[0,0,-.13]);
+  mesh(group,'Flat horizontal moulded connecting rail',new RoundedBoxGeometry(1.81,.09,.055,2,.008),ivory,[0,-.91,-.13]);
+  mesh(group,'Flat vertical moulded connecting rail',new RoundedBoxGeometry(.09,1.82,.055,2,.008),ivory,[0,0,-.13]);
   for(const [x,y,top] of [[-.9,-.91,false],[.9,-.91,false],[0,.91,true]]) {
     const part=new THREE.Group();part.position.set(x,y,0);group.add(part);
     const path=new THREE.CubicBezierCurve3(new THREE.Vector3(0,top?.35:-.35,-.13),new THREE.Vector3(0,top?.1:-.1,-.13),new THREE.Vector3(0,0,-.13),new THREE.Vector3(0,0,.18));
     curvedTube(part,path,.157,.112,ivory);
     const mouth=openTube(part,'Brass female outlet insert',.129,.101,.12,brass,[0,0,.18]);mouth.rotation.x=Math.PI/2;
     mesh(part,'Moulded outlet surround',new THREE.TorusGeometry(.145,.025,10,64),ivory,[0,0,.22]);
-    for(let i=0;i<6;i++) mesh(part,'Internal brass thread crest',new THREE.TorusGeometry(.102,.006,6,48),brass,[0,0,.135+i*.018]);
+    helicalThread(part,'Continuous internal brass thread',.102,.135,.225,5,brass,.006).rotation.x=Math.PI/2;
   }
   const plate=new THREE.Shape();plate.moveTo(-.19,-.075);plate.lineTo(.19,-.075);plate.lineTo(.19,.075);plate.quadraticCurveTo(.19,.115,.15,.115);plate.lineTo(-.15,.115);plate.quadraticCurveTo(-.19,.115,-.19,.075);plate.closePath();
   for(const x of [-.12,.12]) {const hole=new THREE.Path();hole.absarc(x,.045,.017,0,Math.PI*2,true);plate.holes.push(hole);}
@@ -438,12 +457,12 @@ function floorTrap() {
   const group=new THREE.Group();
   const segments=[{from:[0,-.48,0],to:[0,.43,0],radius:.6}];
   const directions=[[1,0,0]];
-  for(const [x,,z] of directions) segments.push({from:[0,-.08,0],to:[x*1.19,-.08,z*1.19],radius:.33});
+  for(const [x,,z] of directions) segments.push({from:[0,-.08,0],to:[x*.85,-.08,z*.85],radius:.225});
   mesh(group,'Hollow floor trap with connected branch bores',tubeJunction(segments),grey);
   mesh(group,'Closed water-seal base',new THREE.CylinderGeometry(.59,.55,.08,80),grey,[0,-.475,0]);
   openTube(group,'Raised open floor inlet rim',.63,.48,.065,grey,[0,.435,0]);
   for(const [x,,z] of directions) {
-    const socket=openTube(group,'Open branch socket',.35,.27,.31,grey,[x*1.08,-.08,z*1.08]);
+    const socket=mesh(group,'Tapered branch neck and wide open outlet socket',lathe([[.18,.5],[.34,.5],[.34,.6],[.225,.84],[.225,.9],[.365,1.13],[.365,1.61],[.29,1.61],[.29,1.16],[.18,.94],[.18,.5]],80),grey,[0,-.08,0]);
     socket.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(x,0,z));
   }
   return group;
@@ -470,18 +489,16 @@ function swrBend(door=false) {
 function pvcReducer() {
   const group=new THREE.Group();
   mesh(group,'Open concentric reducer with tapered shoulder',lathe([[.56,-.7],[.64,-.7],[.64,.05],[.43,.29],[.43,.82],[.36,.82],[.36,.27],[.56,.015],[.56,-.7]],96),grey);
+  group.scale.y=.84;
   return group;
 }
 function fitting(material=grey,{cross=false,door=false,plain=false}={}) {
   const group=new THREE.Group();
   mesh(group,'Continuous hollow moulded junction',junctionGeometry(cross),material);
-  if(!plain) openTube(group,'Upper socket',.49,.422,.43,material,[0,.79,0]);
+  if(!plain) swrSocket(group,[0,1.04,0],[0,1,0],.43,material);
   const branches=cross?[-1,1]:[1];
   for(const side of branches) {
-    if(!plain) openTube(group,'Branch socket',.49,.422,.4,material,[side*.98,.03,0],'x');
-  }
-  if(!plain) {
-    for(const y of [.66,.9]) mesh(group,'Upper socket ring',new THREE.TorusGeometry(.49,.015,8,48),material,[0,y,0]).rotation.x=Math.PI/2;
+    if(!plain) swrSocket(group,[side*1.1,.03,0],[side,0,0],.43,material);
   }
   if(door) {
     const doorPart=mesh(group,'Inspection access cover',new THREE.CylinderGeometry(.39,.39,.16,48),material,[0,.05,.46]);
@@ -494,8 +511,10 @@ function fitting(material=grey,{cross=false,door=false,plain=false}={}) {
 }
 function pTrap() {
   const group=new THREE.Group();
-  const path=new THREE.CatmullRomCurve3([[-.85,.68,0],[-.85,.18,0],[-.7,-.23,0],[-.34,-.39,0],[.04,-.15,0],[.62,.46,0],[1.15,.47,0]].map(point=>new THREE.Vector3(...point)));
+  const path=new THREE.CatmullRomCurve3([[-.85,.68,0],[-.85,.18,0],[-.7,-.23,0],[-.34,-.39,0],[.04,-.15,0],[.62,.46,0],[.95,.47,0],[1.5,.47,0]].map(point=>new THREE.Vector3(...point)));
   curvedTube(group,path,.35,.285,grey);
+  openTube(group,'Straight inlet socket shoulder',.4,.285,.5,grey,[-.85,.52,0]);
+  openTube(group,'Straight outlet socket shoulder',.4,.285,.65,grey,[1.18,.47,0],'x');
   return group;
 }
 function grille(square=false) {
@@ -569,9 +588,9 @@ const definitions=[
   ['cpvc-fta-hex-brass','CPVC FTA Hex Brass','CPVC Fittings','cpvc-fta',()=>adapter(true,true),'products-v2/cpvc-fta.png',[-1.1,.4,2.6]],
   ['cpvc-male-adapter-plastic','CPVC Male Adapter (Plastic Threaded)','CPVC Fittings','cpvc-mta-plastic',()=>adapter(false),'products-v2/cpvc-male-adapter-plastic.png',[.5,.6,2]],
   ['pvc-coupler','PVC Coupler','PVC Fittings','pvc-coupler',pvcCoupler,'products-v2/pvc-coupler.png',[.15,.9,3]],
-  ['pvc-end-cap','PVC End Cap','PVC Fittings','pvc-end-cap',endCap,'products-v2/pvc-end-cap.png',[.8,1.2,1.8]],
+  ['pvc-end-cap','PVC End Cap','PVC Fittings','pvc-end-cap',endCap,'products-v2/pvc-end-cap.png',[.15,.45,3]],
   ['pvc-bend-45','PVC Bend 45°','PVC Fittings','pvc-bend-45',()=>bend45(grey,true),'products-v2/pvc-bend-45.png',[-.35,.35,2]],
-  ['cpvc-cross-tee','CPVC Cross TEE','CPVC Fittings','cpvc-cross-tee',()=>fitting(ivory,{cross:true,plain:true}),'products-v2/cpvc-cross-tee-b.png',[.8,1.3,2.8]],
+  ['cpvc-cross-tee','CPVC Cross TEE','CPVC Fittings','cpvc-cross-tee',()=>fitting(ivory,{cross:true,plain:true}),'products-v2/cpvc-cross-tee-b.png',[-1.7,1.3,2.8]],
   ['pvc-single-tee','PVC Single Tee','PVC Fittings','pvc-single-tee',()=>fitting(grey),'products-v2/pvc-single-tee.png',[1,.5,2.8]],
   ['pvc-double-tee','PVC Double Tee','PVC Fittings','pvc-double-tee',()=>fitting(grey,{cross:true}),'products-v2/pvc-double-tee.png',[.4,.6,2.8]],
   ['pvc-p-trap','PVC P Trap','PVC Fittings','pvc-p-trap',pTrap,'products-v2/pvc-p-trap.png',[.4,.6,2.8]],
@@ -595,16 +614,20 @@ const definitions=[
   ['pvc-nahani-trap','PVC Nahani Trap','PVC Fittings','pvc-nahani-trap',floorTrap,'products-v2/pvc-nahani-trap.png',[-.4,1.25,3]],
   ['pvc-bend-87-5','PVC Bend 87.5°','PVC Fittings','pvc-bend-87-5',()=>swrBend(false),'products-v2/pvc-bend-87-5-b.png',[1.1,.7,3]],
   ['pvc-door-bend-87-5','PVC Door Bend 87.5°','PVC Fittings','pvc-door-bend-87-5',()=>swrBend(true),'products-v2/pvc-bend-87-5.png',[1.1,.7,3]],
-  ['pvc-reducer','PVC Reducer','PVC Fittings','pvc-reducer',pvcReducer,'products-v2/pvc-socket-plug.png',[.5,.7,3]],
+  ['pvc-reducer','PVC Reducer','PVC Fittings','pvc-reducer',pvcReducer,'products-v2/pvc-socket-plug.png',[.2,.1,3]],
 ];
-const catalogue=[],written=new Map();
+const catalogue=[],written=new Map(),requestedModels=new Set(process.argv.slice(2));
+for(const name of requestedModels)if(!definitions.some(entry=>entry[3]===name)&&!['pvc-pipe-single','cpvc-pipe-single','hdpe-pipe-single'].includes(name))throw Error('Unknown model: '+name);
+function modelUrl(name,binary) {return `/models/${name}.glb?v=${createHash('sha256').update(binary).digest('hex').slice(0,10)}`;}
 const pipeDetails={
   'pvc-pipe-bundle':()=>pipeModel(pale,false),
   'cpvc-pipe-bundle':()=>pipeModel(ivory,false),
   'hdpe-pipe-bundle':()=>pipeModel(black,false),
 };
 async function writeModel(name,create,label,reference) {
+  if(requestedModels.size&&!requestedModels.has(name))return modelUrl(name,await readFile(new URL(`${name}.glb`,output)));
   const group=create(),labelAsset=group.userData.labelAsset??'tank-label.png';
+  addEmbeddedBrand(group,name);
   group.name=label;group.userData={reference,illustrative:true,geometryVersion:3,units:'relative; not to scale'};
   group.updateMatrixWorld(true);
   let binary=Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true}));
@@ -612,9 +635,8 @@ async function writeModel(name,create,label,reference) {
   if(labelled) binary=embedLabel(binary,await readFile(new URL('./model-assets/'+labelAsset,import.meta.url)));
   await writeFile(new URL(`${name}.glb`,output),binary);
   if(['green-tank','cpvc-elbow-90','cpvc-coupler'].includes(name)) await writeFile(new URL(`${name}.obj`,output),new OBJExporter().parse(group));
-  const version=createHash('sha256').update(binary).digest('hex').slice(0,10);
   console.log(`${name}: ${(binary.length/1024).toFixed(0)} KB GLB`);
-  return `/models/${name}.glb?v=${version}`;
+  return modelUrl(name,binary);
 }
 for (const [id,label,category,name,create,photo,viewFrom] of definitions) {
   const reference='/images/'+photo;

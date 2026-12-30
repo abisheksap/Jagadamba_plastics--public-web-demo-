@@ -34,6 +34,61 @@ describe('shipped product models',()=>{
       expect(png.readUInt32BE(20)).toBeGreaterThanOrEqual(75);
     }
   });
+  it('keeps moulded branding attached to the product surface in every fitting asset',()=>{
+    const fittings=new Set(PRODUCT_MODEL_CATALOG.filter(entry=>entry.category.endsWith('Fittings')).map(entry=>entry.src));
+    expect(fittings.size).toBe(34);
+    for(const src of fittings) {
+      const bytes=readFileSync('public'+new URL(src,'http://local').pathname);
+      const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+      const marks=gltf.nodes.filter((node:{extras?:{branding?:string}})=>node.extras?.branding==='JP / Jagadamba');
+      expect(marks,src).toHaveLength(1);
+      const mark=marks[0], index=gltf.nodes.indexOf(mark);
+      expect(mark.extras).toMatchObject({source:'supplied company artwork',method:'surface-conforming embossed geometry'});
+      // Parenting to a moulding keeps the mark attached during rotation and in exported files.
+      const surface=gltf.nodes.find((node:{mesh?:number;children?:number[]})=>node.mesh!==undefined&&node.children?.includes(index));
+      expect(surface,src).toBeDefined();
+      const base=gltf.materials[gltf.meshes[surface.mesh].primitives[0].material].pbrMetallicRoughness;
+      for(const primitive of gltf.meshes[mark.mesh].primitives) {
+        const position=gltf.accessors[primitive.attributes.POSITION];
+        expect(position.count,src).toBeGreaterThan(100);
+        expect(position.max.every((value:number,axis:number)=>value>position.min[axis]),src).toBe(true);
+        expect(gltf.accessors[primitive.indices].count,src).toBeGreaterThan(300);
+        const moulding=gltf.materials[primitive.material].pbrMetallicRoughness;
+        expect(moulding.baseColorTexture).toBeUndefined();
+        expect(moulding.metallicFactor).toBe(base.metallicFactor);
+        for(let channel=0;channel<3;channel++) {
+          const ratio=moulding.baseColorFactor[channel]/base.baseColorFactor[channel];
+          expect(ratio,src).toBeGreaterThan(.5);
+          expect(ratio,src).toBeLessThanOrEqual(1.05);
+        }
+      }
+    }
+  });
+  it('retains embedded photograph-derived printing on pipe bundles and single-pipe details',()=>{
+    const pipes=PRODUCT_MODEL_CATALOG.filter(entry=>entry.category.endsWith('Pipe'));
+    const assets=pipes.flatMap(entry=>{const model=productModelFor({id:entry.id})!;return model.detail?[model.src,model.detail.src]:[model.src];});
+    for(const src of new Set(assets)) {
+      const bytes=readFileSync('public'+new URL(src,'http://local').pathname);
+      const length=bytes.readUInt32LE(12),gltf=JSON.parse(bytes.subarray(20,20+length).toString());
+      const print=gltf.materials.find((material:{name:string})=>material.name==='Brand mark');
+      expect(print?.pbrMetallicRoughness.baseColorTexture,src).toBeDefined();
+      const texture=gltf.textures[print.pbrMetallicRoughness.baseColorTexture.index];
+      const image=gltf.images[texture.source],view=gltf.bufferViews[image.bufferView];
+      const png=bytes.subarray(28+length+view.byteOffset,28+length+view.byteOffset+view.byteLength);
+      expect(png.subarray(1,4).toString(),src).toBe('PNG');
+      expect(png.readUInt32BE(16),src).toBeGreaterThan(30);
+      expect(png.readUInt32BE(20),src).toBeGreaterThan(100);
+    }
+  });
+  it('includes real brand geometry in downloadable fitting OBJ files',()=>{
+    for(const name of ['cpvc-coupler','cpvc-elbow-90']) {
+      const obj=readFileSync('public/models/'+name+'.obj','utf8');
+      const mark=obj.split('o Embedded JP logo and Jagadamba wordmark\n')[1];
+      expect(mark,name).toBeDefined();
+      expect(mark.match(/^v /gm)?.length,name).toBeGreaterThan(100);
+      expect(mark.match(/^f /gm)?.length,name).toBeGreaterThan(100);
+    }
+  });
   it('offers 3D only for products with self-contained GLB meshes',()=>{
     expect(productModelFor({id:'unmodelled-product'})).toBeUndefined();
     const assets=PRODUCT_MODEL_IDS.flatMap(id=>{const model=productModelFor({id})!;return model.detail?[model.src,model.detail.src]:[model.src];});
@@ -93,6 +148,27 @@ describe('shipped product models',()=>{
       expect(model.detail?.viewFrom.every(Number.isFinite)).toBe(true);
     }
     for(const id of ['pvc-coupler','cpvc-coupler','water-tank','borewell-casing-pipe','ug-drainage-pipe']) expect(productModelFor({id})?.detail).toBeUndefined();
+  });
+  it('keeps tee sockets, the tapered Nahani outlet and both P-trap shoulders open',async()=>{
+    const upper={origin:[0,1.3,0],direction:[0,-1,0],far:1.3};
+    const right={origin:[1.4,.03,0],direction:[-1,0,0],far:1.4};
+    const cases=[
+      {id:'pvc-single-tee',rays:[upper,right]},
+      {id:'pvc-double-tee',rays:[upper,right,{origin:[-1.4,.03,0],direction:[1,0,0],far:1.4}]},
+      {id:'pvc-nahani-trap',rays:[{origin:[1.8,-.08,0],direction:[-1,0,0],far:1.8}]},
+      {id:'pvc-p-trap',rays:[{origin:[-.85,1,0],direction:[0,-1,0],far:.75},{origin:[1.8,.47,0],direction:[-1,0,0],far:1.1}]},
+    ];
+    for(const {id,rays} of cases) {
+      const bytes=readFileSync('public'+new URL(productModelFor({id})!.src,'http://local').pathname);
+      const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+      scene.traverse(part=>{if(part instanceof Mesh)for(const material of Array.isArray(part.material)?part.material:[part.material])material.side=DoubleSide;});
+      scene.updateMatrixWorld(true);
+      // Check through the socket/neck into the bore, stopping before the far chamber wall or bend.
+      for(const {origin,direction,far} of rays) {
+        const hits=new Raycaster(new Vector3(...origin),new Vector3(...direction),0,far).intersectObject(scene,true);
+        expect(hits,id+' from '+origin.join(',')).toHaveLength(0);
+      }
+    }
   });
   it('keeps all four multi-floor sockets open and the photographed half-deck above the closed chamber floor',async()=>{
     const model=productModelFor({id:'pvc-multi-floor-trap'})!;
