@@ -6,6 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createHash } from 'node:crypto';
 import { addEmbeddedBrand } from './product-branding.mjs';
 
@@ -16,23 +17,32 @@ globalThis.FileReader = class {
 };
 const output = new URL('../public/models/', import.meta.url);
 await mkdir(output, { recursive: true });
-const green = new THREE.MeshStandardMaterial({ name: 'Moulded green polyethylene', color: '#009c50', roughness: .48 });
-const lidGreen = new THREE.MeshStandardMaterial({ name: 'Green lid', color: '#008e46', roughness: .43 });
-const ivory = new THREE.MeshStandardMaterial({ name: 'Satin CPVC', color: '#d1c19d', roughness: .47 });
-const grey = new THREE.MeshStandardMaterial({ name: 'Grey PVC', color: '#a3a8b7', roughness: .46 });
-const black = new THREE.MeshStandardMaterial({ name: 'Black polyethylene', color: '#202022', roughness: .52 });
-const blue = new THREE.MeshStandardMaterial({ name: 'Blue casing pipe', color: '#0871ab', roughness: .46 });
-const orange = new THREE.MeshStandardMaterial({ name: 'Orange drainage pipe', color: '#ed7b06', roughness: .5 });
-const pale = new THREE.MeshStandardMaterial({ name: 'Pale grey PVC pipe', color: '#c8d6dc', roughness: .5 });
-const brass = new THREE.MeshStandardMaterial({ name: 'Brass thread', color: '#bc9146', metalness: .65, roughness: .4 });
-const steel = new THREE.MeshStandardMaterial({ name: 'Steel clip', color: '#a6acb2', metalness: .7, roughness: .42 });
+const green = new THREE.MeshPhysicalMaterial({ name: 'Moulded green polyethylene', color: '#009c50', roughness: .38, clearcoat: .08, clearcoatRoughness: .36 });
+const lidGreen = new THREE.MeshPhysicalMaterial({ name: 'Green lid', color: '#008e46', roughness: .36, clearcoat: .08, clearcoatRoughness: .36 });
+const ivory = new THREE.MeshPhysicalMaterial({ name: 'Satin CPVC', color: '#d8c6a0', roughness: .34, clearcoat: .12, clearcoatRoughness: .3 });
+const pipeIvory = ivory.clone(); pipeIvory.name = 'Photograph tan CPVC pipe'; pipeIvory.color.set('#b9aa82');
+const grey = new THREE.MeshPhysicalMaterial({ name: 'Grey PVC', color: '#959dab', roughness: .32, clearcoat: .14, clearcoatRoughness: .28 });
+const black = new THREE.MeshPhysicalMaterial({ name: 'Black polyethylene', color: '#202022', roughness: .36, clearcoat: .1, clearcoatRoughness: .36 });
+const blue = new THREE.MeshPhysicalMaterial({ name: 'Blue casing pipe', color: '#0871ab', roughness: .32, clearcoat: .12, clearcoatRoughness: .28 });
+const orange = new THREE.MeshPhysicalMaterial({ name: 'Orange drainage pipe', color: '#ed7b06', roughness: .34, clearcoat: .1, clearcoatRoughness: .3 });
+const pale = new THREE.MeshPhysicalMaterial({ name: 'Pale grey PVC pipe', color: '#c8d6dc', roughness: .34, clearcoat: .12, clearcoatRoughness: .3 });
+const brass = new THREE.MeshStandardMaterial({ name: 'Brass thread', color: '#bc9146', metalness: 1, roughness: .27 });
+const steel = new THREE.MeshStandardMaterial({ name: 'Steel clip', color: '#b7bbc0', metalness: 1, roughness: .23 });
 const socketSeal = new THREE.MeshStandardMaterial({ name: 'Recessed pale olive socket seal', color: '#c6ca9c', roughness: .72 });
 const brand = new THREE.MeshStandardMaterial({ name: 'Brand mark', color: '#ffffff', emissive:'#ffffff', emissiveIntensity:.18, roughness: .7, transparent: true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 });
 function mesh(parent, name, geometry, material, position = [0, 0, 0]) {
   const part = new THREE.Mesh(geometry, material);
   part.name = name; part.position.set(...position); parent.add(part); return part;
 }
-function lathe(points, segments=64) { return new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments); }
+function lathe(points, segments=96) {
+  const source = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+  // Cylinders stay smooth around their circumference, while a socket lip or
+  // conical shoulder keeps its real change of plane instead of a waxy blend.
+  const creased = toCreasedNormals(source, Math.PI / 5);
+  const geometry = mergeVertices(creased, 1e-6);
+  source.dispose(); creased.dispose();
+  return geometry;
+}
 function tank(material=green) {
   const group = new THREE.Group(); group.name = 'Jagadamba water tank';
   // Seven broad moulded bands, with the smooth shoulder and skirt in the photo.
@@ -110,14 +120,15 @@ function brandBand(parent,radius,height,position,material=brand,angle=.9) {
 }
 function pipeModel(material,bundled=true,flared=false) {
   const group=new THREE.Group();
+  const finish=material===ivory?pipeIvory:material;
   // Four pipes, staggered exactly as the supplied bundle photographs.
   const offsets=bundled?[[0,.22,-.43],[-.4,.1,-.12],[.4,.06,-.12],[0,-.13,.23]]:[[0,0,0]];
   const radius=flared?.48:.245,inner=radius*.86,length=3.8;
   group.userData.labelAsset=flared?'pipe-label-wide.png':'pipe-label.png';
   for(const [x,y,z] of offsets) {
     if(flared) {
-      mesh(group,'Continuous pipe and flared socket',lathe([[inner,-length/2],[radius,-length/2],[radius,1.32],[radius*1.035,1.38],[radius*1.095,1.43],[radius*1.095,1.93],[radius*1.075,1.96],[radius*.96,1.96],[radius*.96,1.45],[inner,1.37],[inner,-length/2]],80),material,[x,y,z]);
-    } else openTube(group,'Straight hollow pipe',radius,inner,length,material,[x,y,z]);
+      mesh(group,'Continuous pipe and flared socket',lathe([[inner,-length/2],[radius,-length/2],[radius,1.32],[radius*1.035,1.38],[radius*1.095,1.43],[radius*1.095,1.93],[radius*1.075,1.96],[radius*.96,1.96],[radius*.96,1.45],[inner,1.37],[inner,-length/2]],80),finish,[x,y,z]);
+    } else openTube(group,'Straight hollow pipe',radius,inner,length,finish,[x,y,z]);
     const ink=brand.clone();
     const darkInk=material===pale||material===ivory||material===orange;
     ink.color.set(darkInk?'#263b3c':'#ffffff');ink.emissiveIntensity=0;
@@ -165,7 +176,7 @@ function bend45(material=ivory,collared=false) {
 }
 function pvcCoupler() {
   const group=new THREE.Group();
-  const material=grey.clone();material.name='Photograph grey PVC socket';material.color.set('#a3a9b8');
+  const material=grey.clone();material.name='Photograph grey PVC socket';
   const profile=[[.5,-.81],[.59,-.81],[.625,-.78],[.625,-.61],[.616,-.59],[.616,-.55],[.595,-.52],[.55,-.47],[.55,.47],[.595,.52],[.616,.55],[.616,.59],[.625,.61],[.625,.78],[.605,.81],[.57,.81],[.57,.9],[.555,.92],[.5,.92],[.5,.54],[.475,.49],[.475,-.49],[.5,-.54],[.5,-.81]];
   mesh(group,'Double socket with raised open lip and recessed pipe seats',lathe(profile,96),material);
   const seal=new THREE.MeshStandardMaterial({name:'Pale internal socket sealing ring',color:'#c6ca9c',roughness:.72});
@@ -176,7 +187,10 @@ function pvcCoupler() {
 }
 function reducerBush() {
   const group=new THREE.Group();
-  mesh(group,'Open reducing bush',lathe([[.32,-.58],[.49,-.58],[.5,-.54],[.5,.36],[.58,.4],[.58,.54],[.55,.58],[.32,.58],[.32,-.58]]),ivory);
+  // The supplied bush has a broad, thin flange and a generous chamfered bore.
+  // Closely spaced profile points soften its moulded edges without a sharp lip.
+  const profile=[[.35,-.58],[.465,-.58],[.487,-.57],[.499,-.548],[.502,-.515],[.502,.40],[.505,.425],[.52,.435],[.58,.435],[.593,.442],[.602,.458],[.605,.478],[.605,.533],[.600,.550],[.586,.564],[.569,.571],[.39,.571],[.375,.567],[.362,.554],[.357,.536],[.35,.49],[.345,-.54],[.35,-.58]];
+  mesh(group,'Open reducing bush',lathe(profile,128),ivory);
   return group;
 }
 function endCap() {
@@ -380,7 +394,7 @@ function tripleBrassElbow() {
 }
 function multiFloorTrap() {
   const group=new THREE.Group();
-  const material=grey.clone();material.name='Satin grey multi-floor trap';material.color.set('#a0a7b5');material.roughness=.43;
+  const material=grey.clone();material.name='Satin grey multi-floor trap';
   // This photograph shows thin walls and four straight sockets, rather than
   // the thick, softly blended junction used for the other drainage fittings.
   const chamberWall=(radius,holeRadius,inward=false)=>{
@@ -628,7 +642,7 @@ async function writeModel(name,create,label,reference) {
   if(requestedModels.size&&!requestedModels.has(name))return modelUrl(name,await readFile(new URL(`${name}.glb`,output)));
   const group=create(),labelAsset=group.userData.labelAsset??'tank-label.png';
   addEmbeddedBrand(group,name);
-  group.name=label;group.userData={reference,illustrative:true,geometryVersion:3,units:'relative; not to scale'};
+  group.name=label;group.userData={reference,illustrative:true,geometryVersion:4,units:'relative; not to scale'};
   group.updateMatrixWorld(true);
   let binary=Buffer.from(await new GLTFExporter().parseAsync(group,{binary:true}));
   let labelled=false;group.traverse(part=>{if(part.material?.name==='Brand mark') labelled=true;});

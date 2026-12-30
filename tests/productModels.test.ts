@@ -187,4 +187,40 @@ describe('shipped product models',()=>{
     expect(deck?.point.y).toBeCloseTo(.30,2);
     expect(floor?.point.y).toBeCloseTo(-.555,2);
   });
+  it('keeps the reducer bush bore open and its shallow branding on the flat top flange',async()=>{
+    const model=productModelFor({id:'cpvc-reducer-bush'})!;
+    const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
+    const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    scene.updateMatrixWorld(true);
+    for(const x of [0,.333]) {
+      expect(new Raycaster(new Vector3(x,2,0),new Vector3(0,-1,0),0,4).intersectObject(scene,true)).toHaveLength(0);
+    }
+    const flange=new Raycaster(new Vector3(.47,2,0),new Vector3(0,-1,0)).intersectObject(scene,true)[0];
+    expect(flange.point.y).toBeCloseTo(.571,3);
+    expect(flange.normal!.y).toBeGreaterThan(.98);
+    let mark:Mesh|undefined;
+    scene.traverse(part=>{if(part instanceof Mesh&&part.userData.branding)mark=part;});
+    expect(mark).toBeDefined();
+    const positions=mark!.geometry.getAttribute('position');
+    for(let i=0;i<positions.count;i++) {
+      const radius=Math.hypot(positions.getX(i),positions.getZ(i));
+      expect(radius).toBeGreaterThan(.39);
+      expect(radius).toBeLessThan(.569);
+      expect(positions.getY(i)).toBeGreaterThan(.569);
+      expect(positions.getY(i)).toBeLessThan(.574);
+    }
+  });
+  it('preserves the PVC reducer shoulder plane without smoothing it into its cylinders',async()=>{
+    const model=productModelFor({id:'pvc-reducer'})!;
+    const bytes=readFileSync('public'+new URL(model.src,'http://local').pathname);
+    const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+    const body=scene.getObjectByName('Open_concentric_reducer_with_tapered_shoulder') as Mesh;
+    const position=body.geometry.getAttribute('position'),normal=body.geometry.getAttribute('normal');
+    for(const y of [.05,.29]) {
+      const boundaryNormals=[];
+      for(let i=0;i<position.count;i++) if(Math.abs(position.getY(i)-y)<1e-5&&position.getZ(i)>.4&&Math.abs(position.getX(i))<1e-5)boundaryNormals.push(normal.getY(i));
+      expect(boundaryNormals.some(value=>Math.abs(value)<.01)).toBe(true);
+      expect(boundaryNormals.some(value=>value>.6&&value<.75)).toBe(true);
+    }
+  });
 });

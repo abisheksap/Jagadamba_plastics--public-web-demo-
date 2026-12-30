@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createMouldedFinish, createProductEnvironment } from './productStudio';
 import type { ProductModel } from '../data/productModels';
 
 interface Controls { turn: (horizontal: number, vertical?: number) => void; zoom: (factor: number) => void; reset: () => void }
@@ -33,10 +33,10 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); }
     catch { setStatus('error'); return; }
     setStatus('loading');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = .88;
+    renderer.toneMappingExposure = 1;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const canvas = renderer.domElement;
@@ -51,17 +51,19 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .12;
     controls.rotateSpeed = .7; controls.zoomSpeed = .7;
     controls.minPolarAngle = .08; controls.maxPolarAngle = Math.PI - .08;
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const environment = pmrem.fromScene(room, .04);
-    scene.environment = environment.texture; scene.environmentIntensity = .8; room.dispose(); pmrem.dispose();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x9eacb8, .35));
-    const key = new THREE.DirectionalLight(0xffffff, 1.15); key.position.set(4,6,5); scene.add(key);
-    key.castShadow=true; key.shadow.mapSize.set(1024,1024);
+    const environment = createProductEnvironment(renderer);
+    const mouldedFinish = createMouldedFinish(renderer);
+    scene.environment = environment.texture; scene.environmentIntensity = .65;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x9ba1a8, .18));
+    const key = new THREE.DirectionalLight(0xffffff, 2.1); key.position.set(-3.5,5,5); scene.add(key);
+    const shadowResolution = window.matchMedia('(max-width: 600px)').matches ? 1024 : 2048;
+    key.castShadow=true; key.shadow.mapSize.set(shadowResolution,shadowResolution);
     Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:1,far:15});
-    key.shadow.bias=-.0001; key.shadow.normalBias=.004; key.shadow.radius=5;
+    key.shadow.bias=-.00008; key.shadow.normalBias=.002; key.shadow.radius=6;
+    key.shadow.intensity=.82;
     key.shadow.camera.updateProjectionMatrix();
-    const fill = new THREE.DirectionalLight(0xe9f1fa, .45); fill.position.set(-4,2,-2); scene.add(fill);
+    const fill = new THREE.DirectionalLight(0xffffff, .3); fill.position.set(4,1,3); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffffff, .75); rim.position.set(2,4,-4); scene.add(rim);
     const shadowCanvas=document.createElement('canvas'); shadowCanvas.width=128; shadowCanvas.height=128;
     const shadowContext=shadowCanvas.getContext('2d')!;
     const gradient=shadowContext.createRadialGradient(64,64,8,64,64,64);
@@ -70,7 +72,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     const shadowTexture=new THREE.CanvasTexture(shadowCanvas);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(4,4), new THREE.MeshBasicMaterial({ map:shadowTexture,transparent:true,depthWrite:false }));
     floor.rotation.x=-Math.PI/2; scene.add(floor);
-    const contact=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({color:0x243b4b,opacity:.07}));
+    const contact=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({color:0x243b4b,opacity:.055}));
     contact.rotation.x=-Math.PI/2;contact.receiveShadow=true;scene.add(contact);
     const render = () => {
       raf = 0;
@@ -131,10 +133,20 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
         const gltf=await new GLTFLoader().parseAsync(await response.arrayBuffer(),'');
         if(!alive) { disposeModel(gltf.scene); return; }
         root=gltf.scene;
+        const finished = new Set<THREE.Material>();
         root.traverse(part=>{if(part instanceof THREE.Mesh) {
           const printed=part.material instanceof THREE.Material && part.material.name==='Brand mark';
           part.castShadow=!printed&&!part.userData.branding;
           part.receiveShadow=!printed;
+          for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
+            if (finished.has(material)) continue;
+            if (material instanceof THREE.MeshStandardMaterial && material.metalness > .5) material.envMapIntensity = 1.45;
+            if (material instanceof THREE.MeshPhysicalMaterial && material.metalness < .1 && part.geometry.hasAttribute('uv')) {
+              material.roughnessMap = mouldedFinish; material.roughness *= 1.067;
+              material.bumpMap = mouldedFinish; material.bumpScale = .00075;
+            }
+            finished.add(material);
+          }
         }});
         let box=new THREE.Box3().setFromObject(root);
         root.scale.multiplyScalar(2.7/Math.max(...box.getSize(new THREE.Vector3()).toArray()));
@@ -153,7 +165,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       document.removeEventListener('visibilitychange',invalidate);
       if(root) disposeModel(root); floor.geometry.dispose(); (floor.material as THREE.Material).dispose();
       contact.geometry.dispose();contact.material.dispose();key.shadow.map?.dispose();
-      environment.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+      environment.dispose(); mouldedFinish.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
   }, [model.src, model.viewFrom, model.fov, model.zoom, name, instructions, attempt]);
 

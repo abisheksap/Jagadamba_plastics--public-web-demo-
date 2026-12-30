@@ -15,7 +15,7 @@ const placements={
   'cpvc-elbow-90':{target:'Compact smooth elbow wall',center:[.2,.27,0],width:.6},
   'cpvc-coupler':{target:'Hollow socket with internal pipe stop',width:1.05,up:[1,0,0]},
   'cpvc-elbow-45':{target:'Smooth moulded bend',center:[-.07,-.2,0],width:.53},
-  'cpvc-reducer-bush':{target:'Open reducing bush',center:[0,-.13,0],width:.6},
+  'cpvc-reducer-bush':{target:'Open reducing bush',center:[0,.571,.48],normal:[0,1,0],up:[0,0,-1],width:.8,mode:'wordmark',arcRadius:.48,depth:.0018,contrast:.93},
   'cpvc-mta-brass':{target:'Short CPVC socket body',width:.6},
   'cpvc-fta':{target:'Compact female adapter body',center:[0,-.43,0],width:.5},
   'cpvc-mta-plastic':{target:'Short CPVC socket body',width:.6,up:[1,0,0]},
@@ -45,7 +45,7 @@ const placements={
   'pvc-nahani-trap':{target:'Hollow floor trap with connected branch bores',center:[0,-.15,0],width:.6},
   'pvc-bend-87-5':{target:'Smooth moulded bend',center:[.1,-.19,0],width:.55},
   'pvc-door-bend-87-5':{target:'Smooth moulded bend',center:[.1,-.19,0],width:.55},
-  'pvc-reducer':{target:'Open concentric reducer with tapered shoulder',center:[0,-.35,0],width:.75},
+  'pvc-reducer':{target:'Open concentric reducer with tapered shoulder',center:[0,.165,0],width:.6,mode:'wordmark',depth:.003},
 };
 
 export function addEmbeddedBrand(group,name) {
@@ -69,6 +69,16 @@ export function addEmbeddedBrand(group,name) {
     extrude(wordmark,height*.32,width/2-artwork.wordmark.aspect*height*.16,0);
   }
   const geometry=mergeGeometries(parts);parts.forEach(part=>part.dispose());
+  if(config.arcRadius) {
+    // Curve the supplied wordmark along the reducer's moulded annular face.
+    const position=geometry.getAttribute('position'),normals=geometry.getAttribute('normal'),radius=config.arcRadius;
+    for(let i=0;i<position.count;i++) {
+      const angle=position.getX(i)/radius,radial=radius-position.getY(i),sin=Math.sin(angle),cos=Math.cos(angle);
+      position.setXY(i,sin*radial,radius-cos*radial);
+      const x=normals.getX(i),y=normals.getY(i);
+      normals.setXY(i,x*cos-y*sin,x*sin+y*cos);
+    }
+  }
   const normal=new THREE.Vector3(...(config.normal??[0,0,1])).normalize();
   const up=new THREE.Vector3(...(config.up??[0,1,0])).normalize();
   const right=new THREE.Vector3().crossVectors(up,normal).normalize();up.crossVectors(normal,right);
@@ -98,7 +108,7 @@ export function addEmbeddedBrand(group,name) {
       if(!hit)throw Error('Branding crosses an opening on '+name+' at '+key);
       surface={point:hit.point,normal:hit.normal??hit.face.normal};cache.set(key,surface);
     }
-    const depth=position.getZ(i)>0?Math.max(width*.012,.0025):-.0015;
+    const depth=position.getZ(i)>0?(config.depth??Math.max(width*.012,.0025)):-.0015;
     position.setXYZ(i,...surface.point.clone().addScaledVector(normal,depth).toArray());
     // Keep cap and edge normals distinct so tiny letters have clean faces,
     // while the front normals follow the curvature of the moulding.
@@ -110,8 +120,9 @@ export function addEmbeddedBrand(group,name) {
   }
   probeGeometry.dispose();geometry.deleteAttribute('uv');
   const welded=mergeVertices(geometry,1e-6);geometry.dispose();
+  welded.computeBoundingBox();welded.computeBoundingSphere();
   const material=target.material.clone();material.name='Moulded JP / Jagadamba branding';
-  material.color.multiplyScalar(.78);material.roughness=Math.min(material.roughness+.08,.8);
+  material.color.multiplyScalar(config.contrast??.78);material.roughness=Math.min(material.roughness+.08,.8);
   const stamp=new THREE.Mesh(welded,material);stamp.name='Embedded JP logo and Jagadamba wordmark';
   stamp.userData={branding:'JP / Jagadamba',method:'surface-conforming embossed geometry',source:'supplied company artwork',selfShadow:true};
   target.add(stamp);
