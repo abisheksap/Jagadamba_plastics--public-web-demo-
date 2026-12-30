@@ -197,7 +197,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-brass.glb?v=679e8ead9c"
+    "src": "/models/cpvc-mta-brass.glb?v=91509bd951"
   },
   {
     "id": "cpvc-mta-hex-brass",
@@ -209,7 +209,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-brass.glb?v=679e8ead9c"
+    "src": "/models/cpvc-mta-brass.glb?v=91509bd951"
   },
   {
     "id": "cpvc-fta",
@@ -221,7 +221,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=725d4eee1e"
+    "src": "/models/cpvc-fta.glb?v=f65f24b973"
   },
   {
     "id": "cpvc-fta-brass",
@@ -233,7 +233,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=725d4eee1e"
+    "src": "/models/cpvc-fta.glb?v=f65f24b973"
   },
   {
     "id": "cpvc-fta-hex-brass",
@@ -245,7 +245,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.4,
       2.6
     ],
-    "src": "/models/cpvc-fta.glb?v=725d4eee1e"
+    "src": "/models/cpvc-fta.glb?v=f65f24b973"
   },
   {
     "id": "cpvc-male-adapter-plastic",
@@ -257,7 +257,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.6,
       2
     ],
-    "src": "/models/cpvc-mta-plastic.glb?v=143d894a1b"
+    "src": "/models/cpvc-mta-plastic.glb?v=253ebcb3cd"
   },
   {
     "id": "pvc-coupler",
@@ -414,7 +414,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.7,
       2
     ],
-    "src": "/models/cpvc-end-plug.glb?v=4102de70b4"
+    "src": "/models/cpvc-end-plug.glb?v=7e68327810"
   },
   {
     "id": "cpvc-pipe-clip",
@@ -536,7 +536,7 @@ export const PRODUCT_MODEL_CATALOG = [
       0.15,
       3
     ],
-    "src": "/models/cpvc-triple-brass-elbow.glb?v=a285bbc6e9"
+    "src": "/models/cpvc-triple-brass-elbow.glb?v=ba59922259"
   },
   {
     "id": "pvc-multi-floor-trap",

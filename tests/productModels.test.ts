@@ -223,4 +223,61 @@ describe('shipped product models',()=>{
       expect(boundaryNormals.some(value=>value>.6&&value<.75)).toBe(true);
     }
   });
+  it('keeps screw crests distinct from their flanks without blocking the threaded openings',async()=>{
+    for(const id of ['cpvc-mta-brass','cpvc-male-adapter-plastic','cpvc-fta','cpvc-end-plug','cpvc-triple-female-elbow']) {
+      const bytes=readFileSync('public'+new URL(productModelFor({id})!.src,'http://local').pathname);
+      const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+      const threads:Mesh[]=[];
+      scene.traverse(part=>{if(part instanceof Mesh) {
+        if(part.name.startsWith('Continuous_')&&part.name.includes('thread'))threads.push(part);
+        for(const material of Array.isArray(part.material)?part.material:[part.material])material.side=DoubleSide;
+      }});
+      scene.updateMatrixWorld(true);
+      expect(threads.length,id).toBeGreaterThan(0);
+      for(const thread of threads) {
+        const position=thread.geometry.getAttribute('position'),normal=thread.geometry.getAttribute('normal');
+        const shared=new Map<string,Vector3>();let crispEdges=0;
+        for(let i=0;i<position.count;i++) {
+          const p=new Vector3().fromBufferAttribute(position,i),n=new Vector3().fromBufferAttribute(normal,i);
+          expect([...p.toArray(),...n.toArray()].every(Number.isFinite),id).toBe(true);
+          expect(n.length(),id).toBeCloseTo(1,4);
+          const key=p.toArray().map(value=>value.toFixed(6)).join(',');
+          const previous=shared.get(key);
+          if(previous&&previous.dot(n)<.9)crispEdges++;
+          else shared.set(key,n);
+        }
+        // A rounded cord has one smooth normal across its section; a screw
+        // crest must retain the real change of plane at its flank boundaries.
+        expect(crispEdges,id).toBeGreaterThan(20);
+        thread.geometry.computeBoundingBox();
+        const bounds=thread.geometry.boundingBox!;
+        const origin=thread.localToWorld(new Vector3(0,bounds.max.y+.05,0));
+        const direction=new Vector3(0,-1,0).transformDirection(thread.matrixWorld);
+        const depth=bounds.max.y-bounds.min.y+.05;
+        expect(new Raycaster(origin,direction,0,depth).intersectObject(scene,true),id).toHaveLength(0);
+      }
+    }
+  });
+  it('retains narrow bevel planes and open bores on the male adapter wrench grips',async()=>{
+    for(const id of ['cpvc-mta-brass','cpvc-male-adapter-plastic']) {
+      const bytes=readFileSync('public'+new URL(productModelFor({id})!.src,'http://local').pathname);
+      const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+      const grip=scene.getObjectByName('Hexagonal_wrench_grip') as Mesh;
+      expect(grip,id).toBeDefined();
+      const position=grip.geometry.getAttribute('position'),normal=grip.geometry.getAttribute('normal');
+      let upperBevel=false,lowerBevel=false;
+      for(let i=0;i<position.count;i++) {
+        const radial=Math.hypot(position.getX(i),position.getZ(i)),y=position.getY(i),ny=normal.getY(i);
+        if(radial>.53&&Math.abs(ny)>.4&&Math.abs(ny)<.9) {
+          if(y>.08&&ny>0)upperBevel=true;
+          if(y<-.08&&ny<0)lowerBevel=true;
+        }
+      }
+      expect(upperBevel,id).toBe(true);expect(lowerBevel,id).toBe(true);
+      scene.updateMatrixWorld(true);
+      const origin=grip.localToWorld(new Vector3(0,.2,0));
+      const direction=new Vector3(0,-1,0).transformDirection(grip.matrixWorld);
+      expect(new Raycaster(origin,direction,0,.4).intersectObject(grip,true),id).toHaveLength(0);
+    }
+  });
 });

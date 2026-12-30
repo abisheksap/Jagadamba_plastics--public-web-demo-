@@ -104,13 +104,46 @@ function openTube(parent,name,outer,inner,length,material,position=[0,0,0],axis=
   if(axis==='x') part.rotation.z=-Math.PI/2;
   return part;
 }
-function helicalThread(parent,name,radius,start,end,turns,material,crest=.012) {
-  class ThreadPath extends THREE.Curve {
-    getPoint(t,target=new THREE.Vector3()) {
-      const a=t*turns*Math.PI*2;return target.set(Math.cos(a)*radius,start+(end-start)*t,-Math.sin(a)*radius);
+function helicalThread(parent,name,radius,start,end,turns,material,crest=.012,internal=false) {
+  // A truncated screw ridge has separate planar flanks and a narrow crest.
+  // Keep the former thread envelope, pitch and bore; only replace its rounded
+  // cord-like section. Female crests project inward into the existing bore.
+  const segments=Math.ceil(turns*64),positions=[],indices=[],uvs=[];
+  const direction=internal?-1:1,base=radius-direction*crest;
+  const profile=[[-1,-1],[1,-.24],[1,.24],[-1,1]];
+  if(internal)profile.reverse();
+  for(let section=0;section<=segments;section++) {
+    const t=section/segments,a=t*turns*Math.PI*2;
+    // Ease into the wall over roughly one third-turn, avoiding blunt ends.
+    const runout=THREE.MathUtils.smoothstep(Math.min(t,1-t)*turns/.35,0,1);
+    const amount=.0001+.9999*runout,width=crest*Math.sqrt(amount);
+    for(let side=0;side<4;side++) for(const corner of [side,(side+1)%4]) {
+      const [radial,axial]=profile[corner];
+      const r=base+direction*(radial+1)*crest*amount;
+      positions.push(Math.cos(a)*r,start+(end-start)*t+axial*width,-Math.sin(a)*r);
+      uvs.push(t,corner/4);
     }
   }
-  return mesh(parent,name,new THREE.TubeGeometry(new ThreadPath(),Math.ceil(turns*64),crest,6,false),material);
+  // Duplicate section corners between flanks so their normals remain crisp,
+  // while sharing each flank's vertices along the continuous helix.
+  for(let section=0;section<segments;section++) for(let side=0;side<4;side++) {
+    const a=section*8+side*2,b=a+1,c=a+8,d=c+1;
+    indices.push(a,c,b,b,c,d);
+  }
+  for(const section of [0,segments]) {
+    const offset=positions.length/3;
+    for(let corner=0;corner<4;corner++) {
+      const index=(section*8+corner*2)*3;
+      positions.push(...positions.slice(index,index+3));uvs.push(corner%2,Math.floor(corner/2));
+    }
+    if(section===0)indices.push(offset,offset+1,offset+2,offset,offset+2,offset+3);
+    else indices.push(offset,offset+2,offset+1,offset,offset+3,offset+2);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  return mesh(parent,name,geometry,material);
 }
 function brandBand(parent,radius,height,position,material=brand,angle=.9) {
   const geometry=new THREE.CylinderGeometry(radius,radius,height,32,1,true,-angle/2,angle);
@@ -204,7 +237,7 @@ function adapter(metal=true,female=false) {
   if(female) {
     mesh(group,'Compact female adapter body',lathe([[.35,-.64],[.45,-.64],[.47,-.6],[.47,-.25],[.505,-.2],[.505,.57],[.48,.62],[.4,.62],[.4,.13],[.35,.13],[.35,-.64]]),ivory);
     openTube(group,'Recessed metal female insert',.398,.325,.43,steel,[0,.38,0]);
-    helicalThread(group,'Continuous internal female thread',.327,.2,.55,7,steel);
+    helicalThread(group,'Continuous internal female thread',.327,.2,.55,7,steel,.012,true);
     for(let i=0;i<8;i++) {
       const a=i*Math.PI/4;
       const rib=mesh(group,'Moulded grip rib',new RoundedBoxGeometry(.055,.64,.065,2,.01),ivory,[Math.sin(a)*.51,.12,Math.cos(a)*.51]); rib.rotation.y=a;
@@ -221,7 +254,7 @@ function adapter(metal=true,female=false) {
     }
   }
   const insertMaterial=metal?brass:ivory;
-  mesh(group,'Hexagonal wrench grip',lathe([[.33,-.1],[.56,-.1],[.56,.1],[.33,.1],[.33,-.1]],6),insertMaterial,[0,.2,0]);
+  mesh(group,'Hexagonal wrench grip',lathe([[.33,-.1],[.545,-.1],[.56,-.085],[.56,.085],[.545,.1],[.33,.1],[.33,-.1]],6),insertMaterial,[0,.2,0]);
   openTube(group,'Male threaded spigot',.4,.3,.48,insertMaterial,[0,.48,0]);
   helicalThread(group,'Continuous male screw thread',.405,.285,.69,7,insertMaterial);
   group.rotation.z=metal?0:Math.PI/2;
@@ -385,7 +418,7 @@ function tripleBrassElbow() {
     curvedTube(part,path,.157,.112,ivory);
     const mouth=openTube(part,'Brass female outlet insert',.129,.101,.12,brass,[0,0,.18]);mouth.rotation.x=Math.PI/2;
     mesh(part,'Moulded outlet surround',new THREE.TorusGeometry(.145,.025,10,64),ivory,[0,0,.22]);
-    helicalThread(part,'Continuous internal brass thread',.102,.135,.225,5,brass,.006).rotation.x=Math.PI/2;
+    helicalThread(part,'Continuous internal brass thread',.102,.135,.225,5,brass,.006,true).rotation.x=Math.PI/2;
   }
   const plate=new THREE.Shape();plate.moveTo(-.19,-.075);plate.lineTo(.19,-.075);plate.lineTo(.19,.075);plate.quadraticCurveTo(.19,.115,.15,.115);plate.lineTo(-.15,.115);plate.quadraticCurveTo(-.19,.115,-.19,.075);plate.closePath();
   for(const x of [-.12,.12]) {const hole=new THREE.Path();hole.absarc(x,.045,.017,0,Math.PI*2,true);plate.holes.push(hole);}

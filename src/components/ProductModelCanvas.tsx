@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createMouldedFinish, createProductEnvironment } from './productStudio';
+import { createProductClarity, productPixelRatio } from './productClarity';
 import type { ProductModel } from '../data/productModels';
 
 interface Controls { turn: (horizontal: number, vertical?: number) => void; zoom: (factor: number) => void; reset: () => void }
@@ -33,7 +34,6 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); }
     catch { setStatus('error'); return; }
     setStatus('loading');
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1;
@@ -46,6 +46,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     element.appendChild(canvas);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(model.fov ?? 35, 1, .1, 100);
+    const clarity = createProductClarity(renderer);
     camera.zoom = model.zoom ?? 1;
     const controls = new OrbitControls(camera, canvas);
     controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = .12;
@@ -77,7 +78,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     const render = () => {
       raf = 0;
       if (!alive || document.hidden) return;
-      controls.update(); renderer.render(scene, camera);
+      controls.update(); clarity.render(scene, camera);
     };
     const invalidate = () => { if (alive && !raf) raf = requestAnimationFrame(render); };
     controls.addEventListener('change', invalidate);
@@ -86,7 +87,8 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
     const resize = () => {
       const { width, height } = element.getBoundingClientRect();
       if (!width || !height) return;
-      renderer.setSize(width,height,false); camera.aspect=width/height; camera.updateProjectionMatrix();
+      renderer.setPixelRatio(productPixelRatio(width, height, window.devicePixelRatio, window.matchMedia('(max-width: 600px)').matches));
+      renderer.setSize(width,height,false); clarity.resize(); camera.aspect=width/height; camera.updateProjectionMatrix();
       const fov=Math.min(THREE.MathUtils.degToRad(camera.fov/2), Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect));
       const distance=radius/Math.sin(fov)*1.05;
       if (hasModel) camera.position.multiplyScalar(distance/fitDistance);
@@ -165,7 +167,7 @@ export default function ProductModelCanvas({ model, image, name }: { model: Prod
       document.removeEventListener('visibilitychange',invalidate);
       if(root) disposeModel(root); floor.geometry.dispose(); (floor.material as THREE.Material).dispose();
       contact.geometry.dispose();contact.material.dispose();key.shadow.map?.dispose();
-      environment.dispose(); mouldedFinish.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+      clarity.dispose(); environment.dispose(); mouldedFinish.dispose(); shadowTexture.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
     };
   }, [model.src, model.viewFrom, model.fov, model.zoom, name, instructions, attempt]);
 
